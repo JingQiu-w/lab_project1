@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.hjy.lab_project1.mapper.LabInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.hjy.lab_project1.entity.LabInfo">
+        <id column="lab_id" property="labId"/>
+        <result column="lab_name" property="labName"/>
+        <result column="lab_code" property="labCode"/>
+        <result column="location" property="location"/>
+        <result column="capacity" property="capacity"/>
+        <result column="manager_id" property="managerId"/>
+        <result column="manager_name" property="managerName"/>
+        <result column="open_time" property="openTime"/>
+        <result column="status" property="status"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="current_people" property="currentPeople"/>
+        <result column="today_reservation_count" property="todayReservationCount"/>
+        <result column="usage_rate" property="usageRate"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        lab_id, lab_name, lab_code, location, capacity, manager_id, manager_name,
+        open_time, status, description, create_time, update_time,
+        current_people, today_reservation_count, usage_rate
+    </sql>
+
+    <!-- 条件查询实验室列表 -->
+    <select id="selectLabList" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM lab_info
+        <where>
+            <if test="labName != null and labName != ''">
+                AND lab_name LIKE CONCAT('%', #{labName}, '%')
+            </if>
+            <if test="labCode != null and labCode != ''">
+                AND lab_code LIKE CONCAT('%', #{labCode}, '%')
+            </if>
+            <if test="location != null and location != ''">
+                AND location LIKE CONCAT('%', #{location}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="minCapacity != null">
+                AND capacity &gt;= #{minCapacity}
+            </if>
+            <if test="maxCapacity != null">
+                AND capacity &lt;= #{maxCapacity}
+            </if>
+        </where>
+        ORDER BY lab_id DESC
+    </select>
+
+    <!-- 条件查询统计 -->
+    <select id="selectLabCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM lab_info
+        <where>
+            <if test="labName != null and labName != ''">
+                AND lab_name LIKE CONCAT('%', #{labName}, '%')
+            </if>
+            <if test="labCode != null and labCode != ''">
+                AND lab_code LIKE CONCAT('%', #{labCode}, '%')
+            </if>
+            <if test="location != null and location != ''">
+                AND location LIKE CONCAT('%', #{location}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="minCapacity != null">
+                AND capacity &gt;= #{minCapacity}
+            </if>
+            <if test="maxCapacity != null">
+                AND capacity &lt;= #{maxCapacity}
+            </if>
+        </where>
+    </select>
+
+    <!-- 批量查询 -->
+    <select id="selectBatchByIds" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM lab_info
+        WHERE lab_id IN
+        <foreach collection="labIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+</mapper>

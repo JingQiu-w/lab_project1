@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约实验室 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden;
+        }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg {
+            position: absolute; inset: 0;
+            background:
+                    radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%),
+                    radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%),
+                    radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%),
+                    radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%),
+                    radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%),
+                    radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%),
+                    radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%);
+            animation: fluidMove 15s ease-in-out infinite; filter: blur(40px);
+        }
+        @keyframes fluidMove {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); }
+            25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); }
+            50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); }
+            75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); }
+        }
+        .glow-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+        }
+        .noise { position: absolute; inset: 0; opacity: 0.02; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast {
+            padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500;
+            display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            transform: translateX(120%);
+            animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards;
+            pointer-events: auto; max-width: 400px;
+        }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .toast-warning { background: rgba(251, 146, 60, 0.15); color: #fbbf24; border-color: rgba(251, 146, 60, 0.3); }
+        .toast-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer; margin-right: 6px; transition: all 0.3s; font-weight: 600; }
+        .btn-sm:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        .btn-edit { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .btn-delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-view { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-toggle { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+
+        /* ===== 时间轴样式 ===== */
+        .timeline-container { display: flex; flex-direction: column; gap: 16px; }
+        .timeline-step { display: flex; gap: 16px; position: relative; }
+        .timeline-step::before {
+            content: ''; position: absolute; left: 20px; top: 40px; bottom: -16px;
+            width: 2px; background: rgba(255,255,255,0.1);
+        }
+        .timeline-step:last-child::before { display: none; }
+        .timeline-step.completed::before { background: linear-gradient(180deg, #10b981, rgba(16,185,129,0.3)); }
+        .timeline-step.active::before { background: linear-gradient(180deg, #ec4899, rgba(236,72,153,0.3)); }
+        .timeline-icon {
+            width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0; z-index: 2; border: 2px solid;
+        }
+        .timeline-step.pending .timeline-icon { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); color: rgba(255,255,255,0.5); }
+        .timeline-step.active .timeline-icon { background: linear-gradient(135deg, #ec4899, #8b5cf6); border-color: #ec4899; color: #fff; box-shadow: 0 4px 20px rgba(236,72,153,0.4); }
+        .timeline-step.completed .timeline-icon { background: linear-gradient(135deg, #10b981, #059669); border-color: #10b981; color: #fff; box-shadow: 0 4px 20px rgba(16,185,129,0.4); }
+        .timeline-content { flex: 1; padding: 8px 0; }
+        .timeline-title { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .timeline-desc { font-size: 13px; color: rgba(255,255,255,0.5); }
+        .timeline-body { margin-top: 12px; padding: 16px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }
+
+        /* ===== 表单样式 ===== */
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 16px; background: rgba(255, 255, 255, 0.05);
+            border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px;
+            font-size: 14px; color: #fff; outline: none; transition: all 0.3s;
+        }
+        .form-group input::placeholder, .form-group textarea::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .form-group select option { background: #1a1a2e; color: #fff; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* ===== 时间槽选择 ===== */
+        .time-slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 8px; }
+        .time-slot {
+            padding: 10px 8px; text-align: center; background: rgba(255,255,255,0.03);
+            border: 1.5px solid rgba(255,255,255,0.1); border-radius: 10px;
+            cursor: pointer; transition: all 0.3s; font-size: 13px; color: rgba(255,255,255,0.7);
+        }
+        .time-slot:hover:not(.disabled):not(.selected) { border-color: rgba(236,72,153,0.3); background: rgba(236,72,153,0.05); }
+        .time-slot.selected { background: linear-gradient(135deg, rgba(236,72,153,0.2), rgba(139,92,246,0.1)); border-color: #ec4899; color: #fff; box-shadow: 0 4px 15px rgba(236,72,153,0.2); }
+        .time-slot.disabled { opacity: 0.3; cursor: not-allowed; background: rgba(255,255,255,0.02); }
+        .time-slot.conflict { border-color: rgba(239,68,68,0.3); color: #f87171; position: relative; }
+        .time-slot.conflict::after { content: '已约'; position: absolute; top: 2px; right: 4px; font-size: 10px; color: #ef4444; }
+
+        /* ===== 实验室卡片 ===== */
+        .lab-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .lab-card {
+            background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08); padding: 20px; border-radius: 16px;
+            transition: all 0.3s; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .lab-card:hover { transform: translateY(-3px); border-color: rgba(236, 72, 153, 0.3); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
+        .lab-card.selected { border-color: #ec4899; background: linear-gradient(135deg, rgba(236,72,153,0.1), rgba(139,92,246,0.05)); }
+        .lab-card .lab-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
+        .lab-card .lab-name { font-size: 16px; font-weight: 600; color: #fff; }
+        .lab-card .lab-location { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+        .lab-card .lab-info { display: flex; gap: 12px; margin-top: 12px; font-size: 12px; color: rgba(255,255,255,0.5); }
+        .lab-card .lab-info span { display: flex; align-items: center; gap: 4px; }
+        .lab-card .select-indicator {
+            position: absolute; top: 12px; right: 12px; width: 24px; height: 24px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s; font-size: 14px; color: transparent;
+        }
+        .lab-card.selected .select-indicator { background: #ec4899; border-color: #ec4899; color: #fff; }
+
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .badge-warning { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
+
+        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .form-row { grid-template-columns: 1fr; }
+            .lab-card-grid { grid-template-columns: 1fr; }
+        }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @media (max-width: 768px) { .menu-toggle { display: flex; align-items: center; justify-content: center; } }
+
+        .date-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .date-nav button { padding: 8px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; cursor: pointer; transition: all 0.3s; }
+        .date-nav button:hover { background: rgba(255,255,255,0.1); }
+        .date-nav input { padding: 8px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; font-size: 14px; outline: none; }
+
+        .summary-card { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); margin-top: 16px; }
+        .summary-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .summary-item:last-child { border-bottom: none; }
+        .summary-item label { color: rgba(255,255,255,0.5); font-size: 13px; }
+        .summary-item span { color: #fff; font-size: 14px; font-weight: 500; }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单由 /js/auth.js 自动渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1>预约实验室</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+
+    <!-- 预约流程时间轴 -->
+    <div class="content-section">
+        <div class="section-header">
+            <h2><i class="ri-route-line"></i> 预约流程</h2>
+        </div>
+        <div class="timeline-container" id="bookingTimeline">
+            <div class="timeline-step active" id="step1">
+                <div class="timeline-icon"><i class="ri-building-line"></i></div>
+                <div class="timeline-content">
+                    <div class="timeline-title">选择实验室</div>
+                    <div class="timeline-desc">选择您需要预约的实验室</div>
+                </div>
+            </div>
+            <div class="timeline-step pending" id="step2">
+                <div class="timeline-icon"><i class="ri-calendar-line"></i></div>
+                <div class="timeline-content">
+                    <div class="timeline-title">选择时间</div>
+                    <div class="timeline-desc">选择预约日期和时间段</div>
+                </div>
+            </div>
+            <div class="timeline-step pending" id="step3">
+                <div class="timeline-icon"><i class="ri-edit-line"></i></div>
+                <div class="timeline-content">
+                    <div class="timeline-title">填写信息</div>
+                    <div class="timeline-desc">填写使用目的和人数等信息</div>
+                </div>
+            </div>
+            <div class="timeline-step pending" id="step4">
+                <div class="timeline-icon"><i class="ri-check-line"></i></div>
+                <div class="timeline-content">
+                    <div class="timeline-title">提交申请</div>
+                    <div class="timeline-desc">确认信息并提交预约申请</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 步骤1：选择实验室 -->
+    <div class="content-section" id="step1Panel">
+        <div class="section-header">
+            <h2><i class="ri-building-line"></i> 选择实验室</h2>
+            <span style="color: rgba(255,255,255,0.4); font-size: 13px;">点击卡片选择</span>
+        </div>
+        <div class="search-bar" style="display: flex; gap: 12px; margin-bottom: 20px;">
+            <input type="text" id="labSearch" placeholder="搜索实验室名称..." style="flex:1; padding: 12px 18px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none;" onkeyup="filterLabs()">
+            <select id="labStatusFilter" onchange="filterLabs()" style="padding: 12px 18px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; min-width: 140px;">
+                <option value="">全部状态</option>
+                <option value="1">开放</option>
+                <option value="0">停用</option>
+            </select>
+        </div>
+        <div class="lab-card-grid" id="labCardGrid">
+            <div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px; grid-column: 1/-1;">加载中...</div>
+        </div>
+        <div style="text-align: right;">
+            <button class="btn-primary" id="btnNext1" onclick="goToStep2()" disabled><i class="ri-arrow-right-line"></i> 下一步</button>
+        </div>
+    </div>
+
+    <!-- 步骤2：选择时间 -->
+    <div class="content-section hidden" id="step2Panel">
+        <div class="section-header">
+            <h2><i class="ri-calendar-line"></i> 选择预约时间</h2>
+            <button class="btn-secondary" onclick="goToStep1()"><i class="ri-arrow-left-line"></i> 上一步</button>
+        </div>
+        <div class="date-nav">
+            <button onclick="changeDate(-1)"><i class="ri-arrow-left-s-line"></i></button>
+            <input type="date" id="reservationDate" onchange="onDateChange()">
+            <button onclick="changeDate(1)"><i class="ri-arrow-right-s-line"></i></button>
+            <span style="color: rgba(255,255,255,0.5); font-size: 13px; margin-left: 8px;" id="dateDisplay"></span>
+        </div>
+        <div class="form-group">
+            <label>选择时间段（可多选连续时段）</label>
+            <div class="time-slot-grid" id="timeSlotGrid">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+        <div class="summary-card hidden" id="timeSummary">
+            <div class="summary-item"><label>已选时间</label><span id="selectedTimeRange">-</span></div>
+            <div class="summary-item"><label>时长</label><span id="selectedDuration">-</span></div>
+        </div>
+        <div style="text-align: right; margin-top: 20px;">
+            <button class="btn-primary" id="btnNext2" onclick="goToStep3()" disabled><i class="ri-arrow-right-line"></i> 下一步</button>
+        </div>
+    </div>
+
+    <!-- 步骤3：填写信息 -->
+    <div class="content-section hidden" id="step3Panel">
+        <div class="section-header">
+            <h2><i class="ri-edit-line"></i> 填写预约信息</h2>
+            <button class="btn-secondary" onclick="goToStep2()"><i class="ri-arrow-left-line"></i> 上一步</button>
+        </div>
+        <div class="form-group">
+            <label>使用目的 *</label>
+            <input type="text" id="purpose" placeholder="请输入使用目的，如：数据结构实验课">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>使用人数 *</label>
+                <input type="number" id="peopleCount" placeholder="请输入人数" min="1" value="1">
+            </div>
+            <div class="form-group">
+                <label>课程/项目名称</label>
+                <input type="text" id="courseName" placeholder="如：数据结构">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>备注</label>
+            <textarea id="remark" placeholder="其他需要说明的事项..."></textarea>
+        </div>
+        <div class="summary-card">
+            <div class="summary-item"><label>预约实验室</label><span id="summaryLab">-</span></div>
+            <div class="summary-item"><label>预约日期</label><span id="summaryDate">-</span></div>
+            <div class="summary-item"><label>时间段</label><span id="summaryTime">-</span></div>
+        </div>
+        <div style="text-align: right; margin-top: 20px;">
+            <button class="btn-primary" onclick="goToStep4()"><i class="ri-arrow-right-line"></i> 下一步</button>
+        </div>
+    </div>
+
+    <!-- 步骤4：确认提交 -->
+    <div class="content-section hidden" id="step4Panel">
+        <div class="section-header">
+            <h2><i class="ri-check-double-line"></i> 确认预约</h2>
+            <button class="btn-secondary" onclick="goToStep3()"><i class="ri-arrow-left-line"></i> 上一步</button>
+        </div>
+        <div class="summary-card" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(236,72,153,0.2);">
+            <div class="summary-item"><label>预约实验室</label><span id="confirmLab">-</span></div>
+            <div class="summary-item"><label>预约日期</label><span id="confirmDate">-</span></div>
+            <div class="summary-item"><label>时间段</label><span id="confirmTime">-</span></div>
+            <div class="summary-item"><label>使用目的</label><span id="confirmPurpose">-</span></div>
+            <div class="summary-item"><label>使用人数</label><span id="confirmPeople">-</span></div>
+            <div class="summary-item"><label>课程/项目</label><span id="confirmCourse">-</span></div>
+            <div class="summary-item"><label>备注</label><span id="confirmRemark">-</span></div>
+        </div>
+        <div style="text-align: right; margin-top: 24px;">
+            <button class="btn-primary" onclick="submitReservation()" id="btnSubmit"><i class="ri-send-plane-line"></i> 提交预约申请</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 全局变量 ====================
+    let currentUser = null;           // 当前登录用户信息
+    let allLabs = [];                 // 所有实验室列表
+    let selectedLab = null;           // 当前选中的实验室
+    let selectedSlots = [];           // 当前选中的时间段索引数组
+    let currentDate = new Date();     // 当前选择的预约日期
+    let conflictSlots = [];           // 已冲突的时间段列表
+
+    // 时间段配置：8:00 - 22:00，每30分钟一个时段
+    const timeSlots = [
+        '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+        '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+        '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30',
+        '20:00', '20:30', '21:00', '21:30', '22:00'
+    ];
+
+    // ==================== 页面初始化 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            // 未登录，跳转到登录页
+            window.location.href = '/login.html';
+            return;
+        }
+        loadUserInfo();
+        loadLabs();
+        // 初始化日期选择器为今天
+        document.getElementById('reservationDate').value = formatDateInput(currentDate);
+        document.getElementById('dateDisplay').textContent = formatDateDisplay(currentDate);
+    });
+
+    // ==================== 工具函数 ====================
+
+    /**
+     * 显示 Toast 提示消息
+     * @param {string} message - 消息内容
+     * @param {string} type - 消息类型：success/error/warning/info
+     */
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = {
+            success: 'ri-checkbox-circle-line',
+            error: 'ri-error-warning-line',
+            warning: 'ri-alert-line',
+            info: 'ri-information-line'
+        };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+
+    /**
+     * 获取请求头（包含JWT Token）
+     * @returns {Object} 请求头对象
+     */
+    function getHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+        };
+    }
+
+    // ==================== 用户信息加载 ====================
+
+    /**
+     * 加载当前登录用户信息
+     * 同时根据角色显示/隐藏管理员菜单
+     */
+    async function loadUserInfo() {
+        try {
+            currentUser = (window.currentUser && window.currentUser.role) ? window.currentUser : null;
+            var response = await fetch('/api/auth/profile', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                currentUser = result.data;
+                window.currentUser = currentUser;
+                var name = currentUser.realName || currentUser.username;
+                var roleName = {
+                    'ADMIN': '系统管理员',
+                    'LAB_ADMIN': '实验室管理员',
+                    'TEACHER': '教师',
+                    'STUDENT': '学生',
+                    'REPAIR': '维修人员'
+                }[currentUser.role] || currentUser.role;
+                var roleClass = {
+                    'ADMIN': 'role-admin',
+                    'LAB_ADMIN': 'role-lab-admin',
+                    'TEACHER': 'role-teacher',
+                    'STUDENT': 'role-student',
+                    'REPAIR': 'role-repair'
+                }[currentUser.role] || '';
+
+                document.getElementById('userName').textContent = name;
+                document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                var badge = document.getElementById('userRoleBadge');
+                badge.textContent = roleName;
+                badge.className = 'user-role-badge ' + roleClass;
+
+                // ✅ 修复：TEACHER角色也应该能看到预约审核菜单
+                // 后端权限控制使用 @PreAuthorize("hasAnyRole('ADMIN', 'LAB_ADMIN', 'TEACHER')")
+                if (currentUser.role === 'ADMIN' || currentUser.role === 'LAB_ADMIN' || currentUser.role === 'TEACHER') {
+                    document.querySelectorAll('.admin-only').forEach(function(el) {
+                        el.classList.remove('hidden');
+                    });
+                }
+            } else {
+                showToast('登录已过期', 'error');
+                logout();
+            }
+        } catch (error) {
+            showToast('加载用户信息失败', 'error');
+            logout();
+        }
+    }
+
+    // ==================== 实验室加载与选择 ====================
+
+    /**
+     * 加载所有实验室列表
+     */
+    async function loadLabs() {
+        try {
+            var response = await fetch('/api/lab/all', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                // 只显示状态为开放的实验室
+                allLabs = result.data.filter(function(l) { return l.status === 1; });
+                renderLabCards();
+            } else {
+                showToast(result.message || '加载失败', 'error');
+            }
+        } catch (error) {
+            showToast('加载实验室失败', 'error');
+        }
+    }
+
+    /**
+     * 渲染实验室卡片列表
+     * 支持按名称搜索和按状态筛选
+     */
+    function renderLabCards() {
+        var grid = document.getElementById('labCardGrid');
+        var keyword = document.getElementById('labSearch').value.toLowerCase().trim();
+        var status = document.getElementById('labStatusFilter').value;
+
+        var filtered = allLabs.filter(function(lab) {
+            var matchKeyword = !keyword ||
+                (lab.labName && lab.labName.toLowerCase().indexOf(keyword) !== -1) ||
+                (lab.labCode && lab.labCode.toLowerCase().indexOf(keyword) !== -1);
+            var matchStatus = !status || lab.status === parseInt(status);
+            return matchKeyword && matchStatus;
+        });
+
+        if (filtered.length === 0) {
+            grid.innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px; grid-column: 1/-1;">暂无符合条件的实验室</div>';
+            return;
+        }
+
+        grid.innerHTML = filtered.map(function(lab) {
+            var isSelected = selectedLab && selectedLab.labId === lab.labId;
+            return '<div class="lab-card ' + (isSelected ? 'selected' : '') + '" onclick="selectLab(' + lab.labId + ')">' +
+                '<div class="select-indicator"><i class="ri-check-line"></i></div>' +
+                '<div class="lab-header">' +
+                '<div><div class="lab-name">' + lab.labName + '</div><div class="lab-location"><i class="ri-map-pin-line"></i> ' + (lab.location || '-') + '</div></div>' +
+                '<span class="badge ' + (lab.status === 1 ? 'badge-success' : 'badge-danger') + '">' + (lab.status === 1 ? '开放' : '停用') + '</span>' +
+                '</div>' +
+                '<div class="lab-info">' +
+                '<span><i class="ri-user-line"></i> ' + (lab.capacity || 0) + '人</span>' +
+                '<span><i class="ri-time-line"></i> ' + (lab.openTime || '-') + '</span>' +
+                '<span><i class="ri-user-star-line"></i> ' + (lab.managerName || '-') + '</span>' +
+                '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    /**
+     * 筛选实验室（搜索框和状态筛选触发）
+     */
+    function filterLabs() { renderLabCards(); }
+
+    /**
+     * 选择实验室
+     * @param {number} labId - 实验室ID
+     */
+    function selectLab(labId) {
+        selectedLab = allLabs.find(function(l) { return l.labId === labId; });
+        renderLabCards();
+        document.getElementById('btnNext1').disabled = false;
+        showToast('已选择：' + selectedLab.labName, 'success');
+    }
+
+    // ==================== 步骤导航 ====================
+
+    /**
+     * 跳转到步骤1（选择实验室）
+     */
+    function goToStep1() {
+        updateTimeline(1);
+        document.getElementById('step1Panel').classList.remove('hidden');
+        document.getElementById('step2Panel').classList.add('hidden');
+        document.getElementById('step3Panel').classList.add('hidden');
+        document.getElementById('step4Panel').classList.add('hidden');
+    }
+
+    /**
+     * 跳转到步骤2（选择时间）
+     */
+    function goToStep2() {
+        if (!selectedLab) {
+            showToast('请先选择实验室', 'warning');
+            return;
+        }
+        updateTimeline(2);
+        document.getElementById('step1Panel').classList.add('hidden');
+        document.getElementById('step2Panel').classList.remove('hidden');
+        document.getElementById('step3Panel').classList.add('hidden');
+        document.getElementById('step4Panel').classList.add('hidden');
+        loadTimeSlots();
+    }
+
+    /**
+     * 跳转到步骤3（填写信息）
+     */
+    function goToStep3() {
+        if (selectedSlots.length === 0) {
+            showToast('请选择时间段', 'warning');
+            return;
+        }
+        updateTimeline(3);
+        document.getElementById('step1Panel').classList.add('hidden');
+        document.getElementById('step2Panel').classList.add('hidden');
+        document.getElementById('step3Panel').classList.remove('hidden');
+        document.getElementById('step4Panel').classList.add('hidden');
+
+        document.getElementById('summaryLab').textContent = selectedLab.labName;
+        document.getElementById('summaryDate').textContent = formatDateDisplay(currentDate);
+        document.getElementById('summaryTime').textContent = getSelectedTimeRange();
+    }
+
+    /**
+     * 跳转到步骤4（确认提交）
+     */
+    function goToStep4() {
+        var purpose = document.getElementById('purpose').value.trim();
+        var peopleCount = document.getElementById('peopleCount').value;
+        if (!purpose) {
+            showToast('请填写使用目的', 'warning');
+            return;
+        }
+        if (!peopleCount || peopleCount < 1) {
+            showToast('请输入有效的人数', 'warning');
+            return;
+        }
+
+        updateTimeline(4);
+        document.getElementById('step1Panel').classList.add('hidden');
+        document.getElementById('step2Panel').classList.add('hidden');
+        document.getElementById('step3Panel').classList.add('hidden');
+        document.getElementById('step4Panel').classList.remove('hidden');
+
+        document.getElementById('confirmLab').textContent = selectedLab.labName;
+        document.getElementById('confirmDate').textContent = formatDateDisplay(currentDate);
+        document.getElementById('confirmTime').textContent = getSelectedTimeRange();
+        document.getElementById('confirmPurpose').textContent = purpose;
+        document.getElementById('confirmPeople').textContent = peopleCount + ' 人';
+        document.getElementById('confirmCourse').textContent = document.getElementById('courseName').value.trim() || '-';
+        document.getElementById('confirmRemark').textContent = document.getElementById('remark').value.trim() || '-';
+    }
+
+    /**
+     * 更新时间轴状态
+     * @param {number} step - 当前步骤（1-4）
+     */
+    function updateTimeline(step) {
+        for (var i = 1; i <= 4; i++) {
+            var el = document.getElementById('step' + i);
+            el.classList.remove('active', 'completed', 'pending');
+            if (i < step) el.classList.add('completed');
+            else if (i === step) el.classList.add('active');
+            else el.classList.add('pending');
+        }
+    }
+
+    // ==================== 日期操作 ====================
+
+    /**
+     * 切换日期（前一天/后一天）
+     * @param {number} delta - 天数变化量
+     */
+    function changeDate(delta) {
+        currentDate.setDate(currentDate.getDate() + delta);
+        document.getElementById('reservationDate').value = formatDateInput(currentDate);
+        onDateChange();
+    }
+
+    /**
+     * 日期选择器变化回调
+     */
+    function onDateChange() {
+        var input = document.getElementById('reservationDate').value;
+        if (input) currentDate = new Date(input);
+        document.getElementById('dateDisplay').textContent = formatDateDisplay(currentDate);
+        selectedSlots = [];
+        loadTimeSlots();
+    }
+
+    // ==================== 时间段加载与选择 ====================
+
+    /**
+     * 加载时间段并检测冲突
+     * 调用后端 /api/reservation/conflicts 接口获取已预约时段
+     */
+    async function loadTimeSlots() {
+        var grid = document.getElementById('timeSlotGrid');
+        grid.innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 20px; grid-column: 1/-1;">加载中...</div>';
+
+        try {
+            var dateStr = formatDateInput(currentDate);
+            var response = await fetch('/api/reservation/conflicts?labId=' + selectedLab.labId + '&date=' + dateStr, {
+                headers: getHeaders()
+            });
+            var result = await response.json();
+            conflictSlots = [];
+            if (result.code === 200 && result.data) {
+                result.data.forEach(function(r) {
+                    // 只检测 PENDING 和 APPROVED 状态的预约冲突
+                    if (r.status === 'APPROVED' || r.status === 'PENDING') {
+                        conflictSlots.push({ start: r.startTime, end: r.endTime });
+                    }
+                });
+            }
+        } catch (e) {
+            console.error('加载冲突失败', e);
+        }
+
+        renderTimeSlots();
+    }
+
+    /**
+     * 渲染时间段网格
+     */
+    function renderTimeSlots() {
+        var grid = document.getElementById('timeSlotGrid');
+        grid.innerHTML = timeSlots.map(function(time, index) {
+            var isConflict = isTimeConflict(time);
+            var isSelected = selectedSlots.indexOf(index) !== -1;
+            var classes = ['time-slot'];
+            if (isConflict) classes.push('conflict', 'disabled');
+            else if (isSelected) classes.push('selected');
+            return '<div class="' + classes.join(' ') + '" onclick="toggleSlot(' + index + ')" data-index="' + index + '">' + time + '</div>';
+        }).join('');
+
+        updateTimeSummary();
+    }
+
+    /**
+     * 判断某个时间点是否与已预约时段冲突
+     * @param {string} time - 时间点（如 "14:00"）
+     * @returns {boolean} 是否冲突
+     */
+    function isTimeConflict(time) {
+        for (var i = 0; i < conflictSlots.length; i++) {
+            var c = conflictSlots[i];
+            // 时间重叠判断：start1 < end2 && end1 > start2
+            if (time >= c.start && time < c.end) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 切换时间段选中状态
+     * @param {number} index - 时间段索引
+     */
+    function toggleSlot(index) {
+        if (isTimeConflict(timeSlots[index])) {
+            showToast('该时段已被预约', 'warning');
+            return;
+        }
+
+        var pos = selectedSlots.indexOf(index);
+        if (pos !== -1) {
+            // 取消选中
+            selectedSlots.splice(pos, 1);
+        } else {
+            // 添加选中并排序
+            selectedSlots.push(index);
+            selectedSlots.sort(function(a, b) { return a - b; });
+        }
+        renderTimeSlots();
+        document.getElementById('btnNext2').disabled = selectedSlots.length === 0;
+    }
+
+    /**
+     * 更新已选时间摘要显示
+     */
+    function updateTimeSummary() {
+        var summary = document.getElementById('timeSummary');
+        if (selectedSlots.length === 0) {
+            summary.classList.add('hidden');
+            return;
+        }
+        summary.classList.remove('hidden');
+        document.getElementById('selectedTimeRange').textContent = getSelectedTimeRange();
+        var start = timeSlots[selectedSlots[0]];
+        var endIndex = selectedSlots[selectedSlots.length - 1] + 1;
+        var end = endIndex < timeSlots.length ? timeSlots[endIndex] : '22:30';
+        var startMin = parseTime(start);
+        var endMin = parseTime(end);
+        var duration = endMin - startMin;
+        document.getElementById('selectedDuration').textContent = Math.floor(duration / 60) + '小时' + (duration % 60) + '分钟';
+    }
+
+    /**
+     * 获取已选时间范围字符串
+     * @returns {string} 如 "14:00 - 16:00"
+     */
+    function getSelectedTimeRange() {
+        if (selectedSlots.length === 0) return '-';
+        var start = timeSlots[selectedSlots[0]];
+        var endIndex = selectedSlots[selectedSlots.length - 1] + 1;
+        var end = endIndex < timeSlots.length ? timeSlots[endIndex] : '22:30';
+        return start + ' - ' + end;
+    }
+
+    /**
+     * 将时间字符串转换为分钟数
+     * @param {string} timeStr - 时间字符串（如 "14:00"）
+     * @returns {number} 分钟数
+     */
+    function parseTime(timeStr) {
+        var parts = timeStr.split(':');
+        return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    }
+
+    // ==================== 提交预约 ====================
+
+    /**
+     * 提交预约申请
+     * 发送 POST 请求到 /api/reservation/create
+     */
+    async function submitReservation() {
+        var btn = document.getElementById('btnSubmit');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> 提交中...';
+
+        // 计算开始时间和结束时间
+        var start = timeSlots[selectedSlots[0]];
+        var endIndex = selectedSlots[selectedSlots.length - 1] + 1;
+        var end = endIndex < timeSlots.length ? timeSlots[endIndex] : '22:30';
+
+        // ✅ 修复：构造符合后端 ReservationSaveDTO 的数据格式
+        // 后端 DTO 使用 LocalTime 类型，前端发送 "HH:mm" 格式字符串
+        // Spring 的 @JsonFormat(pattern = "HH:mm") 会自动解析
+        var data = {
+            labId: selectedLab.labId,           // Long 类型
+            labName: selectedLab.labName,        // String 类型（可选）
+            reservationDate: formatDateInput(currentDate),  // "yyyy-MM-dd" 格式
+            startTime: start,                   // "HH:mm" 格式，如 "14:00"
+            endTime: end,                       // "HH:mm" 格式，如 "16:00"
+            purpose: document.getElementById('purpose').value.trim(),      // String，必填
+            peopleCount: parseInt(document.getElementById('peopleCount').value) || 1,  // Integer，必填
+            courseName: document.getElementById('courseName').value.trim() || null,     // String，可选
+            remark: document.getElementById('remark').value.trim() || null              // String，可选
+        };
+
+        try {
+            // ✅ 修复：请求路径为 /api/reservation/create（与 Controller 匹配）
+            var response = await fetch('/api/reservation/create', {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data)
+            });
+            var result = await response.json();
+
+            if (result.code === 200) {
+                // 提交成功，跳转到"我的预约"页面
+                showToast('预约申请提交成功！', 'success');
+                setTimeout(function() {
+                    window.location.href = '/reservation/my.html';
+                }, 1500);
+            } else {
+                // 提交失败，显示后端返回的错误信息
+                showToast(result.message || '提交失败', 'error');
+                console.error('提交失败详情:', result);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="ri-send-plane-line"></i> 提交预约申请';
+            }
+        } catch (error) {
+            // 网络错误处理
+            showToast('网络错误: ' + (error.message || '请检查网络连接'), 'error');
+            console.error('提交异常:', error);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="ri-send-plane-line"></i> 提交预约申请';
+        }
+    }
+
+    // ==================== 日期格式化工具 ====================
+
+    /**
+     * 格式化为日期输入框格式（yyyy-MM-dd）
+     * @param {Date} date - 日期对象
+     * @returns {string} 格式化后的日期字符串
+     */
+    function formatDateInput(date) {
+        return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
+
+    /**
+     * 格式化为中文显示格式（yyyy年M月d日 星期x）
+     * @param {Date} date - 日期对象
+     * @returns {string} 格式化后的日期字符串
+     */
+    function formatDateDisplay(date) {
+        var week = ['日', '一', '二', '三', '四', '五', '六'];
+        return date.getFullYear() + '年' + (date.getMonth() + 1) + '月' + date.getDate() + '日 星期' + week[date.getDay()];
+    }
+
+    // ==================== 用户操作 ====================
+
+    /**
+     * 退出登录
+     */
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('saved_username');
+        showToast('已退出登录', 'info');
+        setTimeout(function() { window.location.href = '/login.html'; }, 500);
+    }
+
+    /**
+     * 切换侧边栏（移动端）
+     */
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+    }
+</script>
+</body>
+<script src="/js/auth.js"></script>
+</html>

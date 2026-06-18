@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hjy.lab_project1.mapper.LabReservationMapper">
+
+    <!-- ========== LabReservationNew 相关 SQL ========== -->
+
+    <insert id="insertNew" useGeneratedKeys="true" keyProperty="reservationId">
+        INSERT INTO lab_reservation_new (
+            lab_id, lab_name, reservation_date, start_time, end_time,
+            purpose, people_count, course_name, remark,
+            user_id, user_name, status, create_time, update_time
+        ) VALUES (
+                     #{labId}, #{labName}, #{reservationDate}, #{startTime}, #{endTime},
+                     #{purpose}, #{peopleCount}, #{courseName}, #{remark},
+                     #{userId}, #{userName}, #{status}, NOW(), NOW()
+                 )
+    </insert>
+
+    <!--
+        【修复说明】
+        原问题：审核时 status 变化，但 updateNewById 使用动态<set>，如果某些字段为null则不更新
+        修复：status、reviewer_id、reviewer_name、review_remark、review_time 等审核相关字段
+              在审核场景下必须更新，所以单独提供一个审核专用的 update 方法
+    -->
+    <update id="updateNewById">
+        UPDATE lab_reservation_new
+        <set>
+            <if test="labId != null">lab_id = #{labId},</if>
+            <if test="labName != null">lab_name = #{labName},</if>
+            <if test="reservationDate != null">reservation_date = #{reservationDate},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="purpose != null">purpose = #{purpose},</if>
+            <if test="peopleCount != null">people_count = #{peopleCount},</if>
+            <if test="courseName != null">course_name = #{courseName},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <!-- ✅ 修复：status 不为空时更新（审核时会传入） -->
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="reviewRemark != null">review_remark = #{reviewRemark},</if>
+            <if test="reviewerId != null">reviewer_id = #{reviewerId},</if>
+            <if test="reviewerName != null">reviewer_name = #{reviewerName},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE reservation_id = #{reservationId}
+    </update>
+
+    <!--
+        【新增】审核专用更新方法，确保所有审核字段都被更新
+        替代 updateNewById 用于审核场景，避免动态<set>导致的问题
+    -->
+    <update id="updateReviewResult">
+        UPDATE lab_reservation_new
+        SET status = #{status},
+            review_remark = #{reviewRemark},
+            reviewer_id = #{reviewerId},
+            reviewer_name = #{reviewerName},
+            review_time = #{reviewTime},
+            update_time = NOW()
+        WHERE reservation_id = #{reservationId}
+    </update>
+
+    <select id="selectNewById" resultType="com.hjy.lab_project1.entity.LabReservationNew">
+        SELECT * FROM lab_reservation_new WHERE reservation_id = #{id}
+    </select>
+
+    <select id="selectNewList" resultType="com.hjy.lab_project1.entity.LabReservationNew">
+        SELECT * FROM lab_reservation_new
+        <where>
+            <if test="labId != null">AND lab_id = #{labId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="startDate != null">AND reservation_date >= #{startDate}</if>
+            <if test="endDate != null">AND reservation_date &lt;= #{endDate}</if>
+            <if test="reservationDate != null">AND reservation_date = #{reservationDate}</if>
+            <!-- ✅ 修复：支持按预约人姓名、实验室名称、使用目的搜索 -->
+            <if test="keyword != null and keyword != ''">
+                AND (
+                purpose LIKE CONCAT('%', #{keyword}, '%')
+                OR lab_name LIKE CONCAT('%', #{keyword}, '%')
+                OR user_name LIKE CONCAT('%', #{keyword}, '%')
+                OR course_name LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="courseName != null and courseName != ''">
+                AND course_name LIKE CONCAT('%', #{courseName}, '%')
+            </if>
+        </where>
+        ORDER BY reservation_date DESC, start_time ASC
+    </select>
+
+    <select id="selectNewCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM lab_reservation_new
+        <where>
+            <if test="labId != null">AND lab_id = #{labId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="startDate != null">AND reservation_date >= #{startDate}</if>
+            <if test="endDate != null">AND reservation_date &lt;= #{endDate}</if>
+            <if test="reservationDate != null">AND reservation_date = #{reservationDate}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                purpose LIKE CONCAT('%', #{keyword}, '%')
+                OR lab_name LIKE CONCAT('%', #{keyword}, '%')
+                OR user_name LIKE CONCAT('%', #{keyword}, '%')
+                OR course_name LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="courseName != null and courseName != ''">
+                AND course_name LIKE CONCAT('%', #{courseName}, '%')
+            </if>
+        </where>
+    </select>
+
+    <update id="updateStatusNew">
+        UPDATE lab_reservation_new
+        SET status = #{status}, update_time = NOW()
+        WHERE reservation_id = #{reservationId}
+    </update>
+
+    <select id="selectTodayReminders" resultType="com.hjy.lab_project1.vo.ReservationRemindVO">
+        SELECT
+            reservation_id as reservationId,
+            lab_name as labName,
+            reservation_date as reservationDate,
+            start_time as startTime,
+            end_time as endTime,
+            purpose
+        FROM lab_reservation_new
+        WHERE user_id = #{userId}
+          AND reservation_date = CURDATE()
+          AND status = 'APPROVED'
+        ORDER BY start_time ASC
+    </select>
+
+    <select id="selectConflictReservations" resultType="com.hjy.lab_project1.entity.LabReservationNew">
+        SELECT * FROM lab_reservation_new
+        WHERE lab_id = #{labId}
+          AND reservation_date = #{date}
+          AND status IN ('PENDING', 'APPROVED')
+    </select>
+
+    <!-- ========== 旧版 LabReservation SQL（如不再需要可删除）========== -->
+
+    <select id="selectAll" resultType="com.hjy.lab_project1.entity.LabReservation">
+        SELECT * FROM lab_reservation
+    </select>
+
+    <select id="selectById" resultType="com.hjy.lab_project1.entity.LabReservation">
+        SELECT * FROM lab_reservation WHERE id = #{id}
+    </select>
+
+    <select id="selectByUserId" resultType="com.hjy.lab_project1.entity.LabReservation">
+        SELECT * FROM lab_reservation WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectByLabId" resultType="com.hjy.lab_project1.entity.LabReservation">
+        SELECT * FROM lab_reservation WHERE lab_id = #{labId}
+    </select>
+
+    <select id="selectByStatus" resultType="com.hjy.lab_project1.entity.LabReservation">
+        SELECT * FROM lab_reservation WHERE status = #{status}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO lab_reservation (lab_id, user_id, start_time, end_time, status, purpose, remark, create_time, update_time)
+        VALUES (#{labId}, #{userId}, #{startTime}, #{endTime}, #{status}, #{purpose}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE lab_reservation
+        <set>
+            <if test="labId != null">lab_id = #{labId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="purpose != null">purpose = #{purpose},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM lab_reservation WHERE id = #{id}
+    </delete>
+
+    <update id="updateStatus">
+        UPDATE lab_reservation SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+</mapper>

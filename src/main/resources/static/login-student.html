@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生登录 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 100vh; display: flex; background: #0a0a0a; color: #fff; position: relative; overflow: hidden; }
+        .left-panel { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.1) 50%, transparent 100%); padding: 40px; overflow: hidden; }
+        .left-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: radial-gradient(circle at 30% 30%, rgba(16, 185, 129, 0.4) 0%, transparent 60%), radial-gradient(circle at 70% 70%, rgba(5, 150, 105, 0.3) 0%, transparent 50%); animation: float 15s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-20px,20px) scale(1.1);} }
+        .left-content { position: relative; z-index: 1; max-width: 480px; }
+        .role-icon-big { width: 100px; height: 100px; border-radius: 24px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 50px; box-shadow: 0 20px 50px rgba(16, 185, 129, 0.4); margin-bottom: 32px; }
+        .role-title { font-size: 42px; font-weight: 800; margin-bottom: 12px; line-height: 1.2; background: linear-gradient(135deg, #fff 0%, #6ee7b7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .role-tagline { color: rgba(255, 255, 255, 0.7); font-size: 18px; line-height: 1.6; margin-bottom: 32px; }
+        .feature-list { display: flex; flex-direction: column; gap: 12px; }
+        .feature-item { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, 0.7); font-size: 14px; }
+        .feature-item i { color: #6ee7b7; font-size: 18px; }
+        .right-panel { width: 520px; display: flex; align-items: center; justify-content: center; background: rgba(15, 15, 25, 0.95); backdrop-filter: blur(20px); border-left: 1px solid rgba(255, 255, 255, 0.05); padding: 40px; }
+        .login-form { width: 100%; max-width: 360px; }
+        .form-header { margin-bottom: 32px; }
+        .form-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+        .form-header p { color: rgba(255, 255, 255, 0.5); font-size: 14px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .input-wrap { position: relative; }
+        .input-wrap i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.4); font-size: 18px; }
+        .input-wrap input { width: 100%; padding: 14px 16px 14px 48px; background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 12px; color: #fff; font-size: 14px; outline: none; transition: all 0.3s; }
+        .input-wrap input::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .input-wrap input:focus { border-color: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1); background: rgba(255, 255, 255, 0.06); }
+        .form-options { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 28px; }
+        .remember-me { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.6); font-size: 13px; cursor: pointer; }
+        .remember-me input { width: 16px; height: 16px; accent-color: #10b981; cursor: pointer; }
+        .forgot-link { color: #6ee7b7; font-size: 13px; text-decoration: none; }
+        .forgot-link:hover { text-decoration: underline; }
+        .btn-submit { width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(16, 185, 129, 0.6); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .switch-role { text-align: center; margin-top: 24px; color: rgba(255, 255, 255, 0.5); font-size: 13px; }
+        .switch-role a { color: #6ee7b7; text-decoration: none; font-weight: 600; }
+        .switch-role a:hover { text-decoration: underline; }
+        .error-tip { background: rgba(16, 185, 129, 0.1); color: #6ee7b7; padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; display: none; border: 1px solid rgba(16, 185, 129, 0.2); }
+        @media (max-width: 900px) { body { flex-direction: column; } .left-panel { padding: 40px 24px; min-height: 300px; } .role-title { font-size: 28px; } .role-icon-big { width: 70px; height: 70px; font-size: 36px; } .right-panel { width: 100%; border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.05); } }
+    </style>
+</head>
+<body>
+<div class="left-panel">
+    <div class="left-content">
+        <div class="role-icon-big">🎓</div>
+        <h1 class="role-title">学生</h1>
+        <p class="role-tagline">求知探索，实践真知<br/>开启你的实验学习之旅</p>
+        <div class="feature-list">
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>浏览开放实验室信息</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>在线预约实验时段</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>查看实验设备列表</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>提交设备故障报修</div>
+        </div>
+    </div>
+</div>
+<div class="right-panel">
+    <form class="login-form" onsubmit="doLogin(event)">
+        <div class="form-header">
+            <h2>同学你好 🎓</h2>
+            <p>请使用您的学号登录</p>
+        </div>
+        <div class="error-tip" id="errorTip"></div>
+        <div class="form-group">
+            <label>用户名 / 学号</label>
+            <div class="input-wrap"><i class="ri-user-line"></i><input type="text" id="username" placeholder="请输入学号" autocomplete="username" required></div>
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <div class="input-wrap"><i class="ri-lock-line"></i><input type="password" id="password" placeholder="请输入密码" autocomplete="current-password" required></div>
+        </div>
+        <div class="form-options">
+            <label class="remember-me"><input type="checkbox" id="remember" checked> 记住我</label>
+            <a href="javascript:void(0)" class="forgot-link" onclick="alert('请联系系统管理员重置密码')">忘记密码？</a>
+        </div>
+        <button type="submit" class="btn-submit" id="btnSubmit"><i class="ri-graduation-cap-line"></i> 进入学习系统</button>
+        <div class="switch-role">不是学生？<a href="/login.html">切换其他角色 →</a></div>
+    </form>
+</div>
+<script>
+    const savedUsername = localStorage.getItem('saved_username_student');
+    if (savedUsername) document.getElementById('username').value = savedUsername;
+    const expectedRole = 'STUDENT';
+    function showError(msg) { const el = document.getElementById('errorTip'); el.textContent = msg; el.style.display = 'block'; }
+    function hideError() { document.getElementById('errorTip').style.display = 'none'; }
+    async function doLogin(e) {
+        e.preventDefault(); hideError();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('btnSubmit');
+        if (!username || !password) { showError('请输入用户名和密码'); return; }
+        btn.disabled = true; btn.innerHTML = '<i class="ri-loader-4-line"></i> 登录中...';
+        try {
+            const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+            const result = await response.json();
+            if (result.code === 200) {
+                if (result.data && result.data.role !== expectedRole) {
+                    showError('此登录页仅限【学生】使用，您的角色是【' + (result.data.role || '未知') + '】。请使用对应的登录页。');
+                    btn.disabled = false; btn.innerHTML = '<i class="ri-graduation-cap-line"></i> 进入学习系统';
+                    return;
+                }
+                localStorage.setItem('token', result.data.token);
+                localStorage.setItem('role', result.data.role);
+                if (document.getElementById('remember').checked) localStorage.setItem('saved_username_student', username);
+                setTimeout(() => { window.location.href = '/dashboard.html'; }, 500);
+            } else { showError(result.message || '登录失败'); btn.disabled = false; btn.innerHTML = '<i class="ri-graduation-cap-line"></i> 进入学习系统'; }
+        } catch (err) { showError('网络错误：' + err.message); btn.disabled = false; btn.innerHTML = '<i class="ri-graduation-cap-line"></i> 进入学习系统'; }
+    }
+</script>
+</body>
+</html>

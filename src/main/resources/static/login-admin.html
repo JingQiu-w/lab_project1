@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统管理员登录 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh; display: flex; background: #0a0a0a; color: #fff; position: relative; overflow: hidden;
+        }
+        .left-panel {
+            flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 50%, transparent 100%);
+            padding: 40px; overflow: hidden;
+        }
+        .left-panel::before {
+            content: ''; position: absolute; inset: 0; z-index: 0;
+            background:
+                radial-gradient(circle at 30% 30%, rgba(239, 68, 68, 0.4) 0%, transparent 60%),
+                radial-gradient(circle at 70% 70%, rgba(220, 38, 38, 0.3) 0%, transparent 50%);
+            animation: float 15s ease-in-out infinite;
+        }
+        @keyframes float { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-20px,-20px) scale(1.1);} }
+        .left-content { position: relative; z-index: 1; max-width: 480px; }
+        .role-icon-big {
+            width: 100px; height: 100px; border-radius: 24px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            display: flex; align-items: center; justify-content: center; font-size: 50px;
+            box-shadow: 0 20px 50px rgba(239, 68, 68, 0.4); margin-bottom: 32px;
+        }
+        .role-title {
+            font-size: 42px; font-weight: 800; margin-bottom: 12px; line-height: 1.2;
+            background: linear-gradient(135deg, #fff 0%, #fca5a5 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .role-tagline { color: rgba(255, 255, 255, 0.7); font-size: 18px; line-height: 1.6; margin-bottom: 32px; }
+        .feature-list { display: flex; flex-direction: column; gap: 12px; }
+        .feature-item { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, 0.7); font-size: 14px; }
+        .feature-item i { color: #fca5a5; font-size: 18px; }
+
+        .right-panel {
+            width: 520px; display: flex; align-items: center; justify-content: center;
+            background: rgba(15, 15, 25, 0.95); backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 40px;
+        }
+        .login-form { width: 100%; max-width: 360px; }
+        .form-header { margin-bottom: 32px; }
+        .form-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+        .form-header p { color: rgba(255, 255, 255, 0.5); font-size: 14px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .input-wrap { position: relative; }
+        .input-wrap i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.4); font-size: 18px; }
+        .input-wrap input {
+            width: 100%; padding: 14px 16px 14px 48px; background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+            color: #fff; font-size: 14px; outline: none; transition: all 0.3s;
+        }
+        .input-wrap input::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .input-wrap input:focus { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1); background: rgba(255, 255, 255, 0.06); }
+        .form-options { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 28px; }
+        .remember-me { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.6); font-size: 13px; cursor: pointer; }
+        .remember-me input { width: 16px; height: 16px; accent-color: #ef4444; cursor: pointer; }
+        .forgot-link { color: #fca5a5; font-size: 13px; text-decoration: none; }
+        .forgot-link:hover { text-decoration: underline; }
+        .btn-submit {
+            width: 100%; padding: 14px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: all 0.3s; box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(239, 68, 68, 0.6); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .switch-role { text-align: center; margin-top: 24px; color: rgba(255, 255, 255, 0.5); font-size: 13px; }
+        .switch-role a { color: #fca5a5; text-decoration: none; font-weight: 600; }
+        .switch-role a:hover { text-decoration: underline; }
+        .error-tip { background: rgba(239, 68, 68, 0.1); color: #fca5a5; padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; display: none; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; }
+        .toast { padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        @media (max-width: 900px) {
+            body { flex-direction: column; }
+            .left-panel { padding: 40px 24px; min-height: 300px; }
+            .role-title { font-size: 28px; } .role-icon-big { width: 70px; height: 70px; font-size: 36px; }
+            .right-panel { width: 100%; border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="left-panel">
+    <div class="left-content">
+        <div class="role-icon-big">👑</div>
+        <h1 class="role-title">系统管理员</h1>
+        <p class="role-tagline">掌控全局，运筹帷幄<br/>拥有系统的最高权限</p>
+        <div class="feature-list">
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>用户、角色、权限统一管理</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>实验室与设备资源监控</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>所有预约审核与数据报表</div>
+            <div class="feature-item"><i class="ri-checkbox-circle-line"></i>系统安全与日志审计</div>
+        </div>
+    </div>
+</div>
+<div class="right-panel">
+    <form class="login-form" onsubmit="doLogin(event)">
+        <div class="form-header">
+            <h2>欢迎回来 👋</h2>
+            <p>请使用您的管理员账号登录</p>
+        </div>
+        <div class="error-tip" id="errorTip"></div>
+        <div class="form-group">
+            <label>用户名 / 工号</label>
+            <div class="input-wrap">
+                <i class="ri-user-line"></i>
+                <input type="text" id="username" placeholder="请输入用户名" autocomplete="username" required>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <div class="input-wrap">
+                <i class="ri-lock-line"></i>
+                <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password" required>
+            </div>
+        </div>
+        <div class="form-options">
+            <label class="remember-me"><input type="checkbox" id="remember" checked> 记住我</label>
+            <a href="javascript:void(0)" class="forgot-link" onclick="alert('请联系数据库管理员重置密码，或使用 DataInitializer 自动重置')">忘记密码？</a>
+        </div>
+        <button type="submit" class="btn-submit" id="btnSubmit"><i class="ri-shield-user-line"></i> 安全登录</button>
+        <div class="switch-role">
+            不是管理员？<a href="/login.html">切换其他角色 →</a>
+        </div>
+    </form>
+</div>
+<script>
+    // 自动填充上次保存的用户名
+    const savedUsername = localStorage.getItem('saved_username');
+    if (savedUsername) document.getElementById('username').value = savedUsername;
+    // 验证角色：确保登录的是 ADMIN
+    const expectedRole = 'ADMIN';
+
+    function showError(msg) {
+        const el = document.getElementById('errorTip');
+        el.textContent = msg; el.style.display = 'block';
+    }
+    function hideError() { document.getElementById('errorTip').style.display = 'none'; }
+
+    function showToast(message, type) {
+        type = type || 'info';
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    async function doLogin(e) {
+        e.preventDefault(); hideError();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('btnSubmit');
+        if (!username || !password) { showError('请输入用户名和密码'); return; }
+        btn.disabled = true; btn.innerHTML = '<i class="ri-loader-4-line" style="animation: spin 1s linear infinite;"></i> 登录中...';
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const result = await response.json();
+            if (result.code === 200) {
+                if (result.data && result.data.role !== expectedRole) {
+                    showError('此登录页仅限【系统管理员】使用，您的角色是【' + (result.data.role || '未知') + '】。请使用对应的登录页。');
+                    btn.disabled = false; btn.innerHTML = '<i class="ri-shield-user-line"></i> 安全登录';
+                    return;
+                }
+                localStorage.setItem('token', result.data.token);
+                localStorage.setItem('role', result.data.role);
+                if (document.getElementById('remember').checked) localStorage.setItem('saved_username', username);
+                else localStorage.removeItem('saved_username');
+                showToast('登录成功，欢迎回来！', 'success');
+                setTimeout(() => { window.location.href = '/dashboard.html'; }, 500);
+            } else {
+                showError(result.message || '登录失败，请检查用户名和密码');
+                btn.disabled = false; btn.innerHTML = '<i class="ri-shield-user-line"></i> 安全登录';
+            }
+        } catch (err) {
+            showError('网络错误：' + err.message);
+            btn.disabled = false; btn.innerHTML = '<i class="ri-shield-user-line"></i> 安全登录';
+        }
+    }
+</script>
+</body>
+</html>

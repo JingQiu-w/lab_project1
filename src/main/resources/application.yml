@@ -1,0 +1,45 @@
+server:
+  port: 8081
+
+spring:
+  # Thymeleaf 配置
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+
+  application:
+    name: lab-management
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/lab_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.hjy.lab_project1.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+jwt:
+  secret: labManagementSecretKey2024ForSecurityAndAuthentication
+  expiration: 86400000
+
+# 实验室管理系统自定义配置
+lab:
+  init:
+    # 是否在项目启动时自动重置 5 个测试账号的密码为 123456
+    # 关闭后请使用 SQL 脚本（sql/reset_passwords.sql）或管理员界面手动重置
+    reset-passwords: true
+    # 默认密码（仅重置功能使用，登录后请在个人设置中修改）
+    default-password: "123456"

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE generatorConfiguration
+        PUBLIC "-//mybatis.org//DTD MyBatis Generator Configuration 1.0//EN"
+        "http://mybatis.org/dtd/mybatis-generator-config_1_0.dtd">
+<generatorConfiguration>
+
+<context id="MySQLTables" targetRuntime="MyBatis3">
+    <commentGenerator>
+        <!-- 取消生成注释 -->
+        <property name="suppressAllComments" value="true"/>
+    </commentGenerator>
+
+    <!-- 数据库连接：修复了 URL 空格，添加 allowPublicKeyRetrieval=true -->
+    <jdbcConnection driverClass="com.mysql.cj.jdbc.Driver"
+                    connectionURL="jdbc:mysql://localhost:3306/lab_management?useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true"
+                    userId="root"
+                    password="123456">
+    </jdbcConnection>
+
+    <javaTypeResolver>
+        <property name="forceBigDecimals" value="false"/>
+    </javaTypeResolver>
+
+    <!-- 生成实体类的包和路径 -->
+    <javaModelGenerator targetPackage="com.example.entity"
+                        targetProject="src/main/java">
+        <property name="enableSubPackages" value="true"/>
+        <property name="trimStrings" value="true"/>
+    </javaModelGenerator>
+
+    <!-- 生成Mapper XML文件的包和路径 -->
+    <sqlMapGenerator targetPackage="com.example.mapper"
+                     targetProject="src/main/resources">
+        <property name="enableSubPackages" value="true"/>
+    </sqlMapGenerator>
+
+    <!-- 生成Mapper接口的包和路径 -->
+    <javaClientGenerator type="XMLMAPPER"
+                         targetPackage="com.example.mapper"
+                         targetProject="src/main/java">
+        <property name="enableSubPackages" value="true"/>
+    </javaClientGenerator>
+
+    <!-- 指定要生成的表，tableName是数据库表名，domainObjectName是生成的实体类名 -->
+    <table tableName="你的表名" domainObjectName="实体类名"/>
+</context>
+</generatorConfiguration>

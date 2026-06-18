@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备详情 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%), radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%), radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%); animation: fluidMove 15s ease-in-out infinite; filter: blur(40px); }
+        @keyframes fluidMove { 0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); } 25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); } 50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); } 75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); } }
+        .glow-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%); }
+        .noise { position: absolute; inset: 0; opacity: 0.02; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256  256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateX(120%); animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards; pointer-events: auto; max-width: 400px; }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .toast-warning { background: rgba(251, 146, 60, 0.15); color: #fbbf24; border-color: rgba(251, 146, 60, 0.3); }
+        .toast-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .role-repair { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .breadcrumb { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.5); font-size: 13px; margin-bottom: 16px; }
+        .breadcrumb a { color: rgba(255,255,255,0.5); text-decoration: none; transition: color 0.3s; }
+        .breadcrumb a:hover { color: #ec4899; }
+        .breadcrumb i { font-size: 12px; }
+        .equipment-hero { background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 32px; margin-bottom: 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .equipment-icon-large { width: 96px; height: 96px; border-radius: 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); display: flex; align-items: center; justify-content: center; font-size: 48px; box-shadow: 0 8px 30px rgba(236, 72, 153, 0.4); flex-shrink: 0; }
+        .equipment-hero-info { flex: 1; min-width: 240px; }
+        .equipment-hero-info h2 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+        .equipment-hero-info .code { font-size: 14px; color: rgba(255,255,255,0.5); font-family: 'Courier New', monospace; letter-spacing: 1px; margin-bottom: 12px; }
+        .equipment-hero-info .meta { display: flex; flex-wrap: wrap; gap: 16px; color: rgba(255,255,255,0.7); font-size: 13px; }
+        .equipment-hero-info .meta span { display: inline-flex; align-items: center; gap: 6px; }
+        .equipment-hero-info .meta i { color: #ec4899; }
+        .equipment-hero-info .status-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+        .equipment-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-repair { padding: 12px 24px; background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; box-shadow: 0 4px 20px rgba(249, 115, 22, 0.3); }
+        .btn-repair:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(249, 115, 22, 0.5); }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .info-item { background: rgba(255, 255, 255, 0.03); padding: 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s; }
+        .info-item:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(236, 72, 153, 0.2); }
+        .info-item label { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.4); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        .info-item .value { font-size: 15px; color: #fff; font-weight: 500; }
+        .info-item .value.highlight { color: #ec4899; font-weight: 600; }
+        .description-block { background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.05); line-height: 1.7; color: rgba(255, 255, 255, 0.85); font-size: 14px; min-height: 60px; }
+        .description-block.empty { color: rgba(255, 255, 255, 0.3); font-style: italic; }
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-warning { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
+        .badge-gray { background: rgba(107, 114, 128, 0.1); color: #9ca3af; border-color: rgba(107, 114, 128, 0.2); }
+        .expired-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: rgba(239, 68, 68, 0.15); color: #f87171; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .timeline { position: relative; padding-left: 30px; }
+        .timeline::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, rgba(236, 72, 153, 0.4), rgba(139, 92, 246, 0.2)); }
+        .timeline-item { position: relative; padding-bottom: 24px; }
+        .timeline-item:last-child { padding-bottom: 0; }
+        .timeline-item::before { content: ''; position: absolute; left: -24px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.2); }
+        .timeline-time { font-size: 12px; color: rgba(255, 255, 255, 0.4); margin-bottom: 4px; }
+        .timeline-title { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+        .timeline-desc { font-size: 13px; color: rgba(255, 255, 255, 0.65); line-height: 1.6; }
+        .empty-state { text-align: center; padding: 40px 20px; }
+        .empty-state i { font-size: 48px; color: rgba(255,255,255,0.1); margin-bottom: 12px; }
+        .empty-state p { color: rgba(255,255,255,0.3); font-size: 14px; }
+        .loading-state { text-align: center; padding: 80px 20px; }
+        .loading-state i { font-size: 48px; color: rgba(236, 72, 153, 0.4); margin-bottom: 16px; }
+        .loading-state p { color: rgba(255,255,255,0.4); font-size: 14px; }
+        .hidden { display: none !important; }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } .menu-toggle { display: flex; align-items: center; justify-content: center; } .equipment-hero { flex-direction: column; text-align: center; } .equipment-hero-info .meta { justify-content: center; } .equipment-hero-actions { justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单由 auth.js 动态渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1>设备详情</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+
+    <div id="loadingBox" class="content-section">
+        <div class="loading-state">
+            <i class="ri-loader-4-line ri-spin"></i>
+            <p>正在加载设备信息...</p>
+        </div>
+    </div>
+
+    <div id="contentBox" class="hidden">
+        <div class="breadcrumb">
+            <a href="/equipment/list.html"><i class="ri-arrow-left-line"></i> 设备列表</a>
+            <i class="ri-arrow-right-s-line"></i>
+            <span id="breadcrumbName">设备详情</span>
+        </div>
+
+        <div class="equipment-hero">
+            <div class="equipment-icon-large">🔧</div>
+            <div class="equipment-hero-info">
+                <h2 id="heroName">-</h2>
+                <div class="code">编号: <span id="heroCode">-</span></div>
+                <div class="meta">
+                    <span><i class="ri-building-line"></i> <span id="heroLab">-</span></span>
+                    <span><i class="ri-user-line"></i> 负责人: <span id="heroManager">-</span></span>
+                    <span><i class="ri-calendar-line"></i> 购置: <span id="heroPurchaseDate">-</span></span>
+                </div>
+                <div class="status-row">
+                    <span class="badge" id="heroStatus">-</span>
+                    <span class="expired-tag hidden" id="heroExpiredTag"><i class="ri-time-line"></i> 已超期使用</span>
+                </div>
+            </div>
+            <div class="equipment-hero-actions">
+                <a href="/equipment/list.html" class="btn-secondary"><i class="ri-arrow-left-line"></i> 返回列表</a>
+                <button class="btn-repair" onclick="goToReportRepair()"><i class="ri-alert-line"></i> 提交报修</button>
+                <button class="btn-primary admin-only hidden" id="editBtn"><i class="ri-edit-line"></i> 编辑设备</button>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="ri-information-line"></i> 基本信息</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>设备编号</label>
+                    <div class="value" id="infoCode">-</div>
+                </div>
+                <div class="info-item">
+                    <label>设备名称</label>
+                    <div class="value highlight" id="infoName">-</div>
+                </div>
+                <div class="info-item">
+                    <label>设备型号</label>
+                    <div class="value" id="infoModel">-</div>
+                </div>
+                <div class="info-item">
+                    <label>所属实验室</label>
+                    <div class="value" id="infoLab">-</div>
+                </div>
+                <div class="info-item">
+                    <label>购置日期</label>
+                    <div class="value" id="infoPurchaseDate">-</div>
+                </div>
+                <div class="info-item">
+                    <label>使用年限</label>
+                    <div class="value" id="infoUseYears">-</div>
+                </div>
+                <div class="info-item">
+                    <label>负责人</label>
+                    <div class="value" id="infoManager">-</div>
+                </div>
+                <div class="info-item">
+                    <label>当前状态</label>
+                    <div class="value" id="infoStatus">-</div>
+                </div>
+                <div class="info-item">
+                    <label>创建时间</label>
+                    <div class="value" id="infoCreateTime">-</div>
+                </div>
+                <div class="info-item">
+                    <label>最近更新</label>
+                    <div class="value" id="infoUpdateTime">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="ri-file-text-line"></i> 设备描述</h2>
+            </div>
+            <div class="description-block" id="infoDescription">-</div>
+        </div>
+
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="ri-time-line"></i> 设备履历</h2>
+            </div>
+            <div id="timelineBox" class="timeline">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 全局变量 ====================
+    let currentUser = null;
+    let currentEquipment = null;
+    const STATUS_MAP = {
+        'NORMAL':   { text: '正常',   cls: 'badge-success' },
+        'BORROWED': { text: '借用中', cls: 'badge-info' },
+        'REPAIRING':{ text: '维修中', cls: 'badge-warning' },
+        'SCRAPPED': { text: '已报废', cls: 'badge-gray' }
+    };
+
+    // ==================== 页面初始化 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; return; }
+        const equipmentId = getQueryParam('id');
+        if (!equipmentId) { showToast('缺少设备 ID', 'error'); setTimeout(function() { window.location.href = '/equipment/list.html'; }, 1500); return; }
+        loadUserInfo(function() { loadEquipmentDetail(equipmentId); });
+    });
+
+    // ==================== 工具函数 ====================
+    function getQueryParam(key) {
+        const params = new URLSearchParams(window.location.search);
+        return params.get(key);
+    }
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = { success: 'ri-checkbox-circle-line', error: 'ri-error-warning-line', warning: 'ri-alert-line', info: 'ri-information-line' };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+    function getHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') }; }
+    function escapeHtml(text) { if (text === null || text === undefined) return ''; var div = document.createElement('div'); div.textContent = String(text); return div.innerHTML; }
+    function formatDate(d) { if (!d) return '-'; try { var x = new Date(d); if (isNaN(x.getTime())) return d; return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); } catch(e) { return d; } }
+    function formatDateTime(d) { if (!d) return '-'; try { var x = new Date(d); if (isNaN(x.getTime())) return d; return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0') + ' ' + String(x.getHours()).padStart(2,'0') + ':' + String(x.getMinutes()).padStart(2,'0'); } catch(e) { return d; } }
+
+    // ==================== 用户信息 ====================
+    function loadUserInfo(callback) {
+        fetch('/api/auth/profile', { headers: getHeaders() })
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                if (result.code === 200) {
+                    currentUser = result.data;
+                    window.currentUser = currentUser;
+                    var name = currentUser.realName || currentUser.username;
+                    var roleName = { 'ADMIN': '系统管理员', 'LAB_ADMIN': '实验室管理员', 'TEACHER': '教师', 'STUDENT': '学生', 'REPAIR': '维修人员' }[currentUser.role] || currentUser.role;
+                    var roleClass = { 'ADMIN': 'role-admin', 'LAB_ADMIN': 'role-lab-admin', 'TEACHER': 'role-teacher', 'STUDENT': 'role-student', 'REPAIR': 'role-repair' }[currentUser.role] || '';
+                    document.getElementById('userName').textContent = name;
+                    document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                    var badge = document.getElementById('userRoleBadge');
+                    badge.textContent = roleName;
+                    badge.className = 'user-role-badge ' + roleClass;
+                    if (currentUser.role === 'ADMIN' || currentUser.role === 'LAB_ADMIN') {
+                        document.querySelectorAll('.admin-only').forEach(function(el) { el.classList.remove('hidden'); });
+                    }
+                    if (callback) callback();
+                } else { showToast('登录已过期', 'error'); logout(); }
+            })
+            .catch(function() { showToast('加载用户信息失败', 'error'); logout(); });
+    }
+
+    // 侧边栏菜单由 /js/auth.js 统一渲染
+
+    // ==================== 加载设备详情 ====================
+    function loadEquipmentDetail(equipmentId) {
+        fetch('/api/equipment/detail/' + equipmentId, { headers: getHeaders() })
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                if (result.code === 200 && result.data) {
+                    currentEquipment = result.data;
+                    renderEquipmentDetail();
+                } else {
+                    showToast(result.message || '加载详情失败', 'error');
+                    setTimeout(function() { window.location.href = '/equipment/list.html'; }, 1500);
+                }
+            })
+            .catch(function() {
+                showToast('加载详情失败', 'error');
+                setTimeout(function() { window.location.href = '/equipment/list.html'; }, 1500);
+            });
+    }
+
+    function renderEquipmentDetail() {
+        var eq = currentEquipment;
+        document.getElementById('loadingBox').classList.add('hidden');
+        document.getElementById('contentBox').classList.remove('hidden');
+        document.title = eq.equipmentName + ' - 设备详情';
+
+        // 头部
+        document.getElementById('heroName').textContent = eq.equipmentName || '-';
+        document.getElementById('heroCode').textContent = eq.equipmentCode || '-';
+        document.getElementById('heroLab').textContent = eq.labName || '-';
+        document.getElementById('heroManager').textContent = eq.managerName || '-';
+        document.getElementById('heroPurchaseDate').textContent = formatDate(eq.purchaseDate);
+        var statusInfo = STATUS_MAP[eq.status] || { text: eq.status || '-', cls: 'badge-info' };
+        var heroStatus = document.getElementById('heroStatus');
+        heroStatus.className = 'badge ' + statusInfo.cls;
+        heroStatus.textContent = statusInfo.text;
+        document.getElementById('heroExpiredTag').classList.toggle('hidden', !eq.expired);
+        document.getElementById('breadcrumbName').textContent = eq.equipmentName || '-';
+
+        // 基本信息
+        document.getElementById('infoCode').textContent = eq.equipmentCode || '-';
+        document.getElementById('infoName').textContent = eq.equipmentName || '-';
+        document.getElementById('infoModel').textContent = eq.model || '-';
+        document.getElementById('infoLab').textContent = eq.labName || '-';
+        document.getElementById('infoPurchaseDate').textContent = formatDate(eq.purchaseDate);
+        document.getElementById('infoUseYears').textContent = eq.useYears != null ? eq.useYears + ' 年' : '-';
+        document.getElementById('infoManager').textContent = eq.managerName || '-';
+        var infoStatus = document.getElementById('infoStatus');
+        infoStatus.className = 'value';
+        infoStatus.innerHTML = '<span class="badge ' + statusInfo.cls + '">' + statusInfo.text + '</span>' + (eq.expired ? ' <span class="expired-tag"><i class="ri-time-line"></i> 超期</span>' : '');
+        document.getElementById('infoCreateTime').textContent = formatDateTime(eq.createTime);
+        document.getElementById('infoUpdateTime').textContent = formatDateTime(eq.updateTime);
+
+        // 描述
+        var descBox = document.getElementById('infoDescription');
+        if (eq.description && eq.description.trim()) {
+            descBox.textContent = eq.description;
+            descBox.classList.remove('empty');
+        } else {
+            descBox.textContent = '暂无设备描述';
+            descBox.classList.add('empty');
+        }
+
+        // 履历
+        renderTimeline();
+    }
+
+    function renderTimeline() {
+        var eq = currentEquipment;
+        var items = [];
+
+        if (eq.createTime) {
+            items.push({ time: formatDateTime(eq.createTime), title: '设备登记入库', desc: '设备「' + (eq.equipmentName || '') + '」被录入系统' });
+        }
+        if (eq.purchaseDate) {
+            items.push({ time: formatDate(eq.purchaseDate), title: '购置日期', desc: '购置时间: ' + formatDate(eq.purchaseDate) + (eq.useYears != null ? '，计划使用 ' + eq.useYears + ' 年' : '') });
+        }
+        if (eq.status === 'REPAIRING') {
+            items.push({ time: '进行中', title: '维修中', desc: '该设备目前处于维修状态，请关注后续处理进度' });
+        } else if (eq.status === 'BORROWED') {
+            items.push({ time: '进行中', title: '借用中', desc: '该设备目前被借出使用中' });
+        } else if (eq.status === 'SCRAPPED') {
+            items.push({ time: '-', title: '已报废', desc: '该设备已标记为报废' });
+        }
+        if (eq.expired) {
+            items.push({ time: '提示', title: '已超过使用年限', desc: '该设备已达到或超过设定的使用年限，请注意维护或考虑更新' });
+        }
+        if (eq.updateTime && eq.updateTime !== eq.createTime) {
+            items.push({ time: formatDateTime(eq.updateTime), title: '信息更新', desc: '设备信息被更新' });
+        }
+
+        var box = document.getElementById('timelineBox');
+        if (items.length === 0) {
+            box.innerHTML = '<div class="empty-state"><i class="ri-time-line"></i><p>暂无履历记录</p></div>';
+        } else {
+            box.innerHTML = items.map(function(it) {
+                return '<div class="timeline-item">' +
+                    '<div class="timeline-time">' + escapeHtml(it.time) + '</div>' +
+                    '<div class="timeline-title">' + escapeHtml(it.title) + '</div>' +
+                    '<div class="timeline-desc">' + escapeHtml(it.desc) + '</div>' +
+                    '</div>';
+            }).join('');
+        }
+    }
+
+    // ==================== 操作 ====================
+    function goToReportRepair() {
+        if (!currentEquipment) return;
+        window.location.href = '/equipment/repair.html?equipmentId=' + currentEquipment.equipmentId;
+    }
+
+    document.getElementById('editBtn').addEventListener('click', function() {
+        if (currentEquipment) window.location.href = '/equipment/list.html#edit=' + currentEquipment.equipmentId;
+    });
+
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('saved_username');
+        showToast('已退出登录', 'info');
+        setTimeout(function() { window.location.href = '/login.html'; }, 500);
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+</script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

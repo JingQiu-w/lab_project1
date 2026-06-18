@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hjy.lab_project1.mapper.LabEquipmentMapper">
+
+    <!-- 查询所有设备 -->
+    <select id="selectAll" resultType="com.hjy.lab_project1.entity.LabEquipment">
+        SELECT * FROM lab_equipment
+    </select>
+
+    <!-- 根据实验室ID查询设备 -->
+    <select id="selectByLabId" resultType="com.hjy.lab_project1.entity.LabEquipment">
+        SELECT * FROM lab_equipment WHERE lab_id = #{labId}
+    </select>
+
+    <!-- 根据状态查询设备 -->
+    <select id="selectByStatus" resultType="com.hjy.lab_project1.entity.LabEquipment">
+        SELECT * FROM lab_equipment WHERE status = #{status}
+    </select>
+
+    <!-- 根据ID查询设备 -->
+    <select id="selectById" resultType="com.hjy.lab_project1.entity.LabEquipment">
+        SELECT * FROM lab_equipment WHERE id = #{id}
+    </select>
+
+    <!-- 新增设备 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO lab_equipment (
+            name, model, lab_id, status, purchase_date,
+            warranty_date, location, remark, create_time, update_time
+        ) VALUES (
+                     #{name}, #{model}, #{labId}, #{status}, #{purchaseDate},
+                     #{warrantyDate}, #{location}, #{remark}, NOW(), NOW()
+                 )
+    </insert>
+
+    <!-- 根据ID更新设备 -->
+    <update id="updateById">
+        UPDATE lab_equipment
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="model != null">model = #{model},</if>
+            <if test="labId != null">lab_id = #{labId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="purchaseDate != null">purchase_date = #{purchaseDate},</if>
+            <if test="warrantyDate != null">warranty_date = #{warrantyDate},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除设备 -->
+    <delete id="deleteById">
+        DELETE FROM lab_equipment WHERE id = #{id}
+    </delete>
+
+    <!-- 查询过期设备（保修期已过的设备） -->
+    <select id="selectExpiredEquipment" resultType="com.hjy.lab_project1.entity.LabEquipment">
+        SELECT * FROM lab_equipment
+        WHERE warranty_date IS NOT NULL
+          AND warranty_date &lt; CURDATE()
+    </select>
+
+    <!-- 查询设备总数 -->
+    <select id="selectTotalCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM lab_equipment
+    </select>
+
+    <!-- 根据状态查询设备数量 -->
+    <select id="selectCountByStatus" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM lab_equipment WHERE status = #{status}
+    </select>
+
+</mapper>

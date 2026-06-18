@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${title} ?: '实验室管理系统'">实验室管理系统</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<!-- 导航栏片段 -->
+<nav class="navbar" th:fragment="navbar">
+  <div class="nav-brand">
+    <span>🏠 实验室管理系统</span>
+  </div>
+  <div class="nav-menu">
+    <a th:href="@{/lab/list}" class="nav-item" th:classappend="${active == 'lab'} ? 'active'">实验室管理</a>
+    <a th:href="@{/reservation/book}" class="nav-item" th:classappend="${active == 'reservation'} ? 'active'">预约实验室</a>
+    <a th:href="@{/reservation/my}" class="nav-item" th:classappend="${active == 'my'} ? 'active'">我的预约</a>
+  </div>
+  <div class="nav-user">
+    <span th:text="${userName} ?: '管理员'">管理员</span>
+    <a th:href="@{/logout}" class="logout">退出</a>
+  </div>
+</nav>
+</body>
+</html>

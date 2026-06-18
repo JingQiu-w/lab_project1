@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验室管理系统 - 控制台</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden;
+        }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg {
+            position: absolute; inset: 0;
+            background:
+                    radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%),
+                    radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%),
+                    radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%),
+                    radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%),
+                    radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%),
+                    radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%),
+                    radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%);
+            animation: fluidMove 15s ease-in-out infinite; filter: blur(40px);
+        }
+        @keyframes fluidMove {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); }
+            25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); }
+            50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); }
+            75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); }
+        }
+        .glow-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+        }
+        .noise {
+            position: absolute; inset: 0; opacity: 0.02;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast {
+            padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500;
+            display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            transform: translateX(120%);
+            animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards;
+            pointer-events: auto; max-width: 400px;
+        }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .toast-warning { background: rgba(251, 146, 60, 0.15); color: #fbbf24; border-color: rgba(251, 146, 60, 0.3); }
+        .toast-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .role-repair { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; transition: all 0.3s ease; position: relative; overflow: hidden; cursor: pointer; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 20px 20px 0 0; }
+        .stat-card:hover { transform: translateY(-5px); border-color: rgba(255, 255, 255, 0.15); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4); }
+        .stat-card .icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 16px; position: relative; }
+        .stat-card.blue { border-top: 3px solid rgba(59, 130, 246, 0.5); }
+        .stat-card.blue .icon { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1)); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+        .stat-card.green { border-top: 3px solid rgba(16, 185, 129, 0.5); }
+        .stat-card.green .icon { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1)); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+        .stat-card.orange { border-top: 3px solid rgba(251, 146, 60, 0.5); }
+        .stat-card.orange .icon { background: linear-gradient(135deg, rgba(251, 146, 60, 0.2), rgba(251, 146, 60, 0.1)); box-shadow: 0 4px 15px rgba(251, 146, 60, 0.3); }
+        .stat-card.purple { border-top: 3px solid rgba(139, 92, 246, 0.5); }
+        .stat-card.purple .icon { background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.1)); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+        .stat-card.red { border-top: 3px solid rgba(239, 68, 68, 0.5); }
+        .stat-card.red .icon { background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.1)); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3); }
+        .stat-card.cyan { border-top: 3px solid rgba(34, 211, 238, 0.5); }
+        .stat-card.cyan .icon { background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(34, 211, 238, 0.1)); box-shadow: 0 4px 15px rgba(34, 211, 238, 0.3); }
+        .stat-card.pink { border-top: 3px solid rgba(236, 72, 153, 0.5); }
+        .stat-card.pink .icon { background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.1)); box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); }
+        .stat-card h3 { font-size: 32px; font-weight: 700; color: #fff; margin-bottom: 6px; background: linear-gradient(135deg, #fff, rgba(255,255,255,0.8)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stat-card p { color: rgba(255, 255, 255, 0.5); font-size: 14px; font-weight: 500; }
+        .stat-card .stat-extra { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .stat-card .stat-extra .up { color: #34d399; }
+        .stat-card .stat-extra .down { color: #f87171; }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-secondary:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer; margin-right: 6px; transition: all 0.3s; font-weight: 600; }
+        .btn-edit { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .btn-delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-view { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-toggle { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-reset { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-sm:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        .search-bar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+        .search-bar input, .search-bar select { padding: 12px 18px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .search-bar input::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .search-bar input:focus, .search-bar select:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .search-bar input { flex: 1; min-width: 200px; }
+        .search-bar select { color: rgba(255, 255, 255, 0.7); min-width: 140px; }
+        .search-bar select option { background: #1a1a2e; color: #fff; }
+        .batch-bar { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; margin-bottom: 16px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .batch-bar label { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.7); font-size: 14px; cursor: pointer; }
+        .batch-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: #ec4899; cursor: pointer; }
+        .batch-count { color: #ec4899; font-weight: 600; }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table th, .data-table td { padding: 14px 16px; text-align: left; }
+        .data-table th { background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.6); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .data-table td { color: rgba(255, 255, 255, 0.8); font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .data-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+        .data-table td:first-child { width: 40px; }
+        .data-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: #ec4899; cursor: pointer; }
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-warning { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .pagination button { padding: 8px 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 13px; font-weight: 500; }
+        .pagination button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(236, 72, 153, 0.3); }
+        .pagination button.active { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; border-color: transparent; }
+        .pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+        .pagination-info { color: rgba(255, 255, 255, 0.5); font-size: 13px; margin-left: 16px; }
+        .page-size-select { padding: 8px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; font-size: 13px; cursor: pointer; outline: none; }
+        .page-size-select option { background: #1a1a2e; color: #fff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: rgba(20, 20, 30, 0.95); backdrop-filter: blur(30px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 32px; border-radius: 24px; width: 100%; max-width: 500px; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 32px 64px rgba(0, 0, 0, 0.5); position: relative; overflow: hidden; max-height: 90vh; overflow-y: auto; }
+        .modal-content.wide { max-width: 700px; }
+        .modal-content::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6); border-radius: 0 0 3px 3px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 20px; font-weight: 700; color: #fff; }
+        .close-btn { font-size: 28px; color: rgba(255, 255, 255, 0.5); cursor: pointer; background: none; border: none; transition: color 0.3s; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+        .close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .form-group input::placeholder, .form-group textarea::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .form-group select option { background: #1a1a2e; color: #fff; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .detail-item { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .detail-item label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-item span { font-size: 15px; color: #fff; font-weight: 500; }
+        .detail-description { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 20px; }
+        .detail-description label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-description p { font-size: 14px; color: rgba(255, 255, 255, 0.8); line-height: 1.6; }
+        .detail-status-bar { display: flex; align-items: center; gap: 12px; padding: 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .detail-status-bar label { font-size: 12px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .detail-status-bar .badge { font-size: 14px; padding: 8px 16px; }
+        .profile-container { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+        .profile-card { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 32px; border-radius: 20px; text-align: center; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); height: fit-content; }
+        .profile-avatar-large { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; color: #fff; margin: 0 auto 16px; box-shadow: 0 8px 30px rgba(236, 72, 153, 0.3); border: 3px solid rgba(255,255,255,0.1); }
+        .profile-card h3 { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+        .profile-card .role-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 20px; }
+        .profile-info-list { text-align: left; margin-top: 20px; }
+        .profile-info-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .profile-info-item:last-child { border-bottom: none; }
+        .profile-info-item i { font-size: 18px; color: rgba(255, 255, 255, 0.4); width: 24px; text-align: center; }
+        .profile-info-item div { flex: 1; }
+        .profile-info-item .label { font-size: 12px; color: rgba(255, 255, 255, 0.4); margin-bottom: 2px; }
+        .profile-info-item .value { font-size: 14px; color: rgba(255, 255, 255, 0.9); font-weight: 500; }
+        .profile-form-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .profile-form-section h2 { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .status-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .status-card { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 20px; border-radius: 16px; transition: all 0.3s; }
+        .status-card:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.15); }
+        .status-card .status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .status-card .status-header h4 { font-size: 15px; font-weight: 600; color: #fff; }
+        .status-card .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .status-dot.free { background: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+        .status-dot.busy { background: #f59e0b; box-shadow: 0 0 10px rgba(251, 146, 60, 0.5); }
+        .status-dot.full { background: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        .status-dot.offline { background: #6b7280; }
+        .status-card .status-info { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+        .status-card .status-info span { color: rgba(255, 255, 255, 0.8); font-weight: 500; }
+        .reminder-list { display: flex; flex-direction: column; gap: 12px; }
+        .reminder-item { display: flex; align-items: center; gap: 16px; padding: 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s; }
+        .reminder-item:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
+        .reminder-time { min-width: 80px; text-align: center; }
+        .reminder-time .time { font-size: 18px; font-weight: 700; color: #ec4899; }
+        .reminder-time .date { font-size: 12px; color: rgba(255, 255, 255, 0.4); margin-top: 2px; }
+        .reminder-divider { width: 1px; height: 40px; background: rgba(255, 255, 255, 0.1); }
+        .reminder-content { flex: 1; }
+        .reminder-content .lab-name { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .reminder-content .purpose { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+        .reminder-status { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .hidden { display: none !important; }
+
+        /* ===== 管理员专属样式 ===== */
+        .welcome-banner {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.15) 0%, rgba(139, 92, 246, 0.15) 50%, rgba(59, 130, 246, 0.15) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 28px 32px;
+            border-radius: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .welcome-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6, #22d3ee);
+        }
+        .welcome-text h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+        .welcome-text p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .quick-action {
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .quick-action:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            color: #fff;
+        }
+        .quick-action i { font-size: 16px; }
+
+        /* 角色分布圆环 */
+        .role-distribution {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 24px;
+            align-items: center;
+        }
+        .role-chart {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+        }
+        .role-chart svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .role-chart-bg { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 20; }
+        .role-chart-fg { fill: none; stroke-width: 20; stroke-linecap: round; transition: stroke-dasharray 1s ease; }
+        .role-chart-center {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .role-chart-center .num { font-size: 32px; font-weight: 700; color: #fff; }
+        .role-chart-center .label { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+        .role-legend { display: flex; flex-direction: column; gap: 12px; }
+        .role-legend-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .role-legend-color { width: 12px; height: 12px; border-radius: 4px; }
+        .role-legend-label { flex: 1; color: rgba(255, 255, 255, 0.8); font-size: 13px; }
+        .role-legend-value { color: #fff; font-weight: 700; font-size: 14px; }
+
+        /* 系统健康卡片 */
+        .health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+        .health-card {
+            background: rgba(20, 20, 30, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 16px;
+        }
+        .health-card-title { font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .health-card-value { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+        .health-card-bar { height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .health-card-bar-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+        .health-card-status { font-size: 12px; color: #34d399; margin-top: 6px; }
+
+        /* 时间线 */
+        .timeline { display: flex; flex-direction: column; gap: 16px; }
+        .timeline-item {
+            display: flex;
+            gap: 16px;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border-left: 3px solid #ec4899;
+            transition: all 0.3s;
+        }
+        .timeline-item:hover { background: rgba(255, 255, 255, 0.05); }
+        .timeline-item.warn { border-left-color: #fbbf24; }
+        .timeline-item.success { border-left-color: #10b981; }
+        .timeline-item.info { border-left-color: #3b82f6; }
+        .timeline-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(236, 72, 153, 0.15);
+            color: #ec4899; font-size: 18px;
+            flex-shrink: 0;
+        }
+        .timeline-item.warn .timeline-icon { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+        .timeline-item.success .timeline-icon { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .timeline-item.info .timeline-icon { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .timeline-content { flex: 1; }
+        .timeline-title { font-size: 14px; color: #fff; font-weight: 600; margin-bottom: 4px; }
+        .timeline-desc { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+        .timeline-time { font-size: 12px; color: rgba(255, 255, 255, 0.3); flex-shrink: 0; }
+
+        /* 仪表板三栏布局 */
+        .dash-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        @media (max-width: 1200px) { .dash-row { grid-template-columns: 1fr; } }
+
+        /* 个人面板（教师/学生） */
+        .quick-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .mini-stat {
+            background: rgba(20, 20, 30, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        .mini-stat i { font-size: 28px; margin-bottom: 8px; }
+        .mini-stat .num { font-size: 24px; font-weight: 700; color: #fff; }
+        .mini-stat .label { font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-top: 4px; }
+
+        @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .profile-container { grid-template-columns: 1fr; } .role-distribution { grid-template-columns: 1fr; } .quick-stats { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .search-bar { flex-direction: column; }
+            .search-bar input, .search-bar select { width: 100%; }
+            .detail-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .status-board { grid-template-columns: 1fr; }
+            .welcome-banner { flex-direction: column; gap: 16px; align-items: flex-start; }
+        }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @media (max-width: 768px) { .menu-toggle { display: flex; align-items: center; justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单将由 auth.js 动态渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1 id="pageTitle">控制台</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+
+    <!-- ==================== 控制台主面板 ==================== -->
+    <div id="dashboard-section">
+        <!-- 管理员专属：欢迎横幅 + 快捷操作 -->
+        <div id="admin-welcome" class="welcome-banner hidden">
+            <div class="welcome-text">
+                <h2 id="welcomeTitle">您好，系统管理员 👋</h2>
+                <p id="welcomeSubtitle">欢迎回到实验室管理系统，今天是 <span id="welcomeDate"></span></p>
+            </div>
+            <div class="quick-actions">
+                <a class="quick-action" href="javascript:showSection('users')"><i class="ri-user-add-line"></i> 用户管理</a>
+                <a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 实验室</a>
+                <a class="quick-action" href="/reservation/review.html"><i class="ri-shield-check-line"></i> 预约审核</a>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid">
+            <!-- 统计卡片将由JS根据角色动态渲染 -->
+        </div>
+
+        <!-- 管理员专属：预约审核待办 + 快速统计 -->
+        <div id="admin-overview" class="dash-row hidden">
+            <div class="content-section">
+                <div class="section-header">
+                    <h2><i class="ri-shield-check-line"></i> 预约审核待办</h2>
+                    <a href="/reservation/review.html" class="btn-secondary" style="text-decoration: none; padding: 6px 14px; font-size: 12px;">查看全部 →</a>
+                </div>
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="stat-card orange" onclick="window.location.href='/reservation/review.html?status=PENDING'">
+                        <div class="icon"><i class="ri-time-line"></i></div>
+                        <h3 id="dashPending">0</h3>
+                        <p>待审核</p>
+                    </div>
+                    <div class="stat-card green" onclick="window.location.href='/reservation/review.html?status=APPROVED'">
+                        <div class="icon"><i class="ri-checkbox-circle-line"></i></div>
+                        <h3 id="dashApproved">0</h3>
+                        <p>已通过</p>
+                    </div>
+                    <div class="stat-card red" onclick="window.location.href='/reservation/review.html?status=REJECTED'">
+                        <div class="icon"><i class="ri-close-circle-line"></i></div>
+                        <h3 id="dashRejected">0</h3>
+                        <p>已拒绝</p>
+                    </div>
+                    <div class="stat-card blue" onclick="window.location.href='/reservation/review.html'">
+                        <div class="icon"><i class="ri-calendar-line"></i></div>
+                        <h3 id="dashTotal">0</h3>
+                        <p>总预约数</p>
+                    </div>
+                </div>
+            </div>
+            <div class="content-section">
+                <div class="section-header">
+                    <h2><i class="ri-stack-line"></i> 资源概览</h2>
+                    <span style="color: rgba(255,255,255,0.4); font-size: 12px;">快速统计</span>
+                </div>
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="stat-card blue" onclick="window.location.href='/lab/list.html'">
+                        <div class="icon"><i class="ri-building-line"></i></div>
+                        <h3 id="dashLabs">0</h3>
+                        <p>实验室</p>
+                    </div>
+                    <div class="stat-card purple" onclick="window.location.href='/equipment/list.html'">
+                        <div class="icon"><i class="ri-tools-line"></i></div>
+                        <h3 id="dashEquip">0</h3>
+                        <p>设备总数</p>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="icon"><i class="ri-checkbox-circle-line"></i></div>
+                        <h3 id="dashEquipOk">0</h3>
+                        <p>正常设备</p>
+                    </div>
+                    <div class="stat-card red" onclick="window.location.href='/equipment/repair.html'">
+                        <div class="icon"><i class="ri-alert-line"></i></div>
+                        <h3 id="dashEquipRepair">0</h3>
+                        <p>待维修</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实验室状态 -->
+        <div class="content-section" style="margin-bottom: 24px;">
+            <div class="section-header"><h2><i class="ri-radar-line"></i> 实验室实时状态</h2><span style="color: rgba(255,255,255,0.4); font-size: 13px;">实时更新</span></div>
+            <div class="status-board" id="statusBoard"><div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">加载中...</div></div>
+        </div>
+
+        <!-- 管理员专属：最近活动 / 维修人员：今日任务 -->
+        <div id="dynamic-bottom-row" class="dash-row">
+            <div class="content-section" id="reminderSection">
+                <div class="section-header"><h2 id="reminderTitle"><i class="ri-notification-3-line"></i> 今日预约提醒</h2><button class="btn-primary" id="reminderAddBtn" onclick="window.location.href='/reservation/book.html'"><i class="ri-add-line"></i> 新增预约</button></div>
+                <div class="reminder-list" id="reminderList"><div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">暂无今日预约</div></div>
+            </div>
+            <div class="content-section" id="activitySection">
+                <div class="section-header"><h2 id="activityTitle"><i class="ri-flashlight-line"></i> 快捷操作</h2></div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; padding: 8px;">
+                    <a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 浏览实验室</a>
+                    <a class="quick-action" href="/reservation/book.html"><i class="ri-calendar-event-line"></i> 发起预约</a>
+                    <a class="quick-action" href="/reservation/my.html"><i class="ri-file-list-3-line"></i> 我的预约</a>
+                    <a class="quick-action" href="/equipment/list.html"><i class="ri-tools-line"></i> 设备列表</a>
+                    <a class="quick-action" href="/announcement/list.html"><i class="ri-megaphone-line"></i> 公告通知</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 用户管理 ==================== -->
+    <div id="users-section" class="hidden">
+        <div class="content-section">
+            <div class="section-header"><h2>用户列表</h2><button class="btn-primary" onclick="openUserModal()"><i class="ri-add-line"></i> 新增用户</button></div>
+            <div class="search-bar">
+                <input type="text" id="userSearch" placeholder="搜索用户名或姓名..." onkeyup="handleUserSearch()">
+                <select id="userRoleFilter" onchange="handleUserSearch()"><option value="">全部角色</option><option value="STUDENT">学生</option><option value="TEACHER">教师</option><option value="LAB_ADMIN">实验室管理员</option><option value="REPAIR">维修人员</option><option value="ADMIN">系统管理员</option></select>
+                <button class="btn-primary" onclick="handleUserSearch()"><i class="ri-search-line"></i> 搜索</button>
+                <button class="btn-secondary" onclick="resetUserSearch()"><i class="ri-refresh-line"></i> 重置</button>
+            </div>
+            <table class="data-table"><thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>邮箱</th><th>电话</th><th>状态</th><th>操作</th></tr></thead><tbody id="userTableBody"></tbody></table>
+            <div class="pagination" id="userPagination"></div>
+        </div>
+    </div>
+
+    <!-- ==================== 个人设置 ==================== -->
+    <div id="profile-section" class="hidden">
+        <div class="profile-container">
+            <div class="profile-card">
+                <div class="profile-avatar-large" id="profileAvatar">?</div>
+                <h3 id="profileName">加载中...</h3>
+                <span class="role-badge" id="profileRoleBadge">...</span>
+                <div class="profile-info-list">
+                    <div class="profile-info-item"><i class="ri-user-line"></i><div><div class="label">用户名</div><div class="value" id="profileUsername">-</div></div></div>
+                    <div class="profile-info-item"><i class="ri-mail-line"></i><div><div class="label">邮箱</div><div class="value" id="profileEmail">-</div></div></div>
+                    <div class="profile-info-item"><i class="ri-phone-line"></i><div><div class="label">电话</div><div class="value" id="profilePhone">-</div></div></div>
+                    <div class="profile-info-item"><i class="ri-calendar-line"></i><div><div class="label">注册时间</div><div class="value" id="profileCreateTime">-</div></div></div>
+                    <div class="profile-info-item"><i class="ri-time-line"></i><div><div class="label">最后登录</div><div class="value" id="profileLastLogin">-</div></div></div>
+                </div>
+            </div>
+            <div class="profile-form-section">
+                <h2><i class="ri-lock-password-line"></i> 修改密码</h2>
+                <div class="form-group"><label>原密码</label><input type="password" id="oldPassword" placeholder="请输入原密码"></div>
+                <div class="form-group"><label>新密码</label><input type="password" id="newPassword" placeholder="请输入新密码（至少6位）"></div>
+                <div class="form-group"><label>确认新密码</label><input type="password" id="confirmPassword" placeholder="请再次输入新密码"></div>
+                <button class="btn-primary" onclick="changePassword()"><i class="ri-check-line"></i> 确认修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增/编辑用户模态框 -->
+<div class="modal" id="userModal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="userModalTitle">新增用户</h3><button class="close-btn" onclick="closeUserModal()">&times;</button></div>
+        <div class="form-group"><label>用户名 *</label><input type="text" id="userUsername" placeholder="请输入学号/工号"></div>
+        <div class="form-group" id="userPasswordGroup"><label>密码 *</label><input type="password" id="userPassword" placeholder="请输入密码"></div>
+        <div class="form-row">
+            <div class="form-group"><label>姓名 *</label><input type="text" id="userRealName" placeholder="请输入真实姓名"></div>
+            <div class="form-group"><label>角色</label><select id="userRole"><option value="STUDENT">学生</option><option value="TEACHER">教师</option><option value="LAB_ADMIN">实验室管理员</option><option value="REPAIR">维修人员</option><option value="ADMIN">系统管理员</option></select></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>邮箱</label><input type="email" id="userEmail" placeholder="请输入邮箱"></div>
+            <div class="form-group"><label>电话</label><input type="text" id="userPhone" placeholder="请输入电话"></div>
+        </div>
+        <div class="modal-footer"><button class="btn-secondary" onclick="closeUserModal()">取消</button><button class="btn-primary" onclick="saveUser()">保存</button></div>
+    </div>
+</div>
+
+<!-- 重置密码模态框 -->
+<div class="modal" id="resetPwdModal">
+    <div class="modal-content">
+        <div class="modal-header"><h3>重置用户密码</h3><button class="close-btn" onclick="closeResetPwdModal()">&times;</button></div>
+        <div class="form-group"><label>目标用户</label><input type="text" id="resetPwdTarget" disabled></div>
+        <div class="form-group"><label>新密码 *</label><input type="password" id="resetPwdNew" placeholder="新密码（至少6位）"></div>
+        <div class="form-group"><label>确认密码 *</label><input type="password" id="resetPwdConfirm" placeholder="再次输入新密码"></div>
+        <p style="color: rgba(255,255,255,0.4); font-size: 12px; margin-top: -8px; margin-bottom: 16px;">提示：不能通过此功能重置自己的密码，请使用"修改密码"。</p>
+        <div class="modal-footer"><button class="btn-secondary" onclick="closeResetPwdModal()">取消</button><button class="btn-primary" onclick="confirmResetPassword()"><i class="ri-check-line"></i> 确认重置</button></div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null, allLabs = [], allUsers = [], editingUserId = null, resetPwdUserId = null;
+    let userPagination = { page: 1, size: 10, total: 0 }, filteredUsers = [];
+
+    // ==================== 初始化 ====================
+    document.addEventListener('DOMContentLoaded', async function() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.replace('/login.html');
+            return;
+        }
+
+        try {
+            var response = await fetch('/api/auth/profile', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            var result = await response.json();
+
+            if (result.code !== 200) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                window.location.replace('/login.html');
+                return;
+            }
+
+            currentUser = result.data;
+            localStorage.setItem('role', currentUser.role);
+
+            if (typeof initAuth === 'function') {
+                initAuth();
+            }
+
+            renderDashboardStats();
+            renderAdminExtras();
+
+        } catch (error) {
+            console.error('初始化失败:', error);
+            localStorage.removeItem('token');
+            localStorage.removeItem('role');
+            window.location.replace('/login.html');
+        }
+    });
+
+    // ==================== 工具函数 ====================
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = { success: 'ri-checkbox-circle-line', error: 'ri-error-warning-line', warning: 'ri-alert-line', info: 'ri-information-line' };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+
+    function getHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+        };
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        var date = new Date(dateStr);
+        return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0') + ' ' + String(date.getHours()).padStart(2,'0') + ':' + String(date.getMinutes()).padStart(2,'0');
+    }
+
+    function getRoleName(role) {
+        const names = { 'ADMIN':'系统管理员','LAB_ADMIN':'实验室管理员','TEACHER':'教师','STUDENT':'学生','REPAIR':'维修人员' };
+        return names[role] || role;
+    }
+
+    // ==================== 统计卡片渲染 ====================
+    function renderDashboardStats() {
+        if (!currentUser) return;
+        const role = currentUser.role;
+        const grid = document.getElementById('statsGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        if (role === 'ADMIN') {
+            grid.appendChild(createStatCard('blue', 'ri-building-line', '0', '实验室总数', '/lab/list.html', '系统总览'));
+            grid.appendChild(createStatCard('green', 'ri-checkbox-circle-line', '0', '开放实验室', '/lab/list.html', '实时状态'));
+            grid.appendChild(createStatCard('orange', 'ri-calendar-event-line', '0', '今日预约', '/reservation/review.html', '今日新增'));
+            grid.appendChild(createStatCard('purple', 'ri-time-line', '0', '待审核预约', '/reservation/review.html', '需处理'));
+            grid.appendChild(createStatCard('pink', 'ri-user-line', '0', '系统用户', 'javascript:showSection("users")', '全部'));
+            grid.appendChild(createStatCard('cyan', 'ri-tools-line', '0', '设备总数', '/equipment/list.html', '资产'));
+            grid.appendChild(createStatCard('red', 'ri-alert-line', '0', '待处理报修', '/equipment/repair.html', '需处理'));
+            grid.appendChild(createStatCard('green', 'ri-shield-check-line', '0', '系统角色', 'javascript:showSection("users")', '5 种'));
+        }
+        else if (role === 'LAB_ADMIN') {
+            grid.appendChild(createStatCard('blue', 'ri-building-line', '0', '实验室总数', '/lab/list.html', '管辖范围'));
+            grid.appendChild(createStatCard('green', 'ri-checkbox-circle-line', '0', '开放实验室', '/lab/list.html', '运行中'));
+            grid.appendChild(createStatCard('orange', 'ri-calendar-event-line', '0', '今日预约', '/reservation/review.html', '全部时段'));
+            grid.appendChild(createStatCard('purple', 'ri-time-line', '0', '待审核', '/reservation/review.html', '需处理'));
+            grid.appendChild(createStatCard('red', 'ri-alert-line', '0', '待处理报修', '/equipment/repair.html', '紧急'));
+            grid.appendChild(createStatCard('cyan', 'ri-tools-line', '0', '设备总数', '/equipment/list.html', '资产'));
+        }
+        else if (role === 'TEACHER') {
+            grid.appendChild(createStatCard('blue', 'ri-building-line', '0', '可预约实验室', '/lab/list.html', '查看全部'));
+            grid.appendChild(createStatCard('green', 'ri-checkbox-circle-line', '0', '开放实验室', '/lab/list.html', '当前'));
+            grid.appendChild(createStatCard('orange', 'ri-calendar-event-line', '0', '今日预约', '/reservation/my.html', '本人'));
+            grid.appendChild(createStatCard('purple', 'ri-file-list-line', '0', '我的预约', '/reservation/my.html', '全部'));
+            grid.appendChild(createStatCard('cyan', 'ri-tools-line', '0', '设备列表', '/equipment/list.html', '查看'));
+            grid.appendChild(createStatCard('red', 'ri-alert-line', '0', '设备报修', '/equipment/repair.html', '提交'));
+        }
+        else if (role === 'STUDENT') {
+            grid.appendChild(createStatCard('blue', 'ri-building-line', '0', '可预约实验室', '/lab/list.html', '查看全部'));
+            grid.appendChild(createStatCard('green', 'ri-checkbox-circle-line', '0', '开放实验室', '/lab/list.html', '当前'));
+            grid.appendChild(createStatCard('orange', 'ri-calendar-event-line', '0', '今日预约', '/reservation/my.html', '本人'));
+            grid.appendChild(createStatCard('purple', 'ri-file-list-line', '0', '我的预约', '/reservation/my.html', '全部'));
+            grid.appendChild(createStatCard('cyan', 'ri-tools-line', '0', '设备列表', '/equipment/list.html', '查看'));
+            grid.appendChild(createStatCard('red', 'ri-alert-line', '0', '设备报修', '/equipment/repair.html', '提交'));
+        }
+        else if (role === 'REPAIR') {
+            grid.appendChild(createStatCard('red', 'ri-alert-line', '0', '待处理报修', '/equipment/repair.html', '紧急'));
+            grid.appendChild(createStatCard('blue', 'ri-tools-line', '0', '维修中', '/equipment/repair.html', '进行中'));
+            grid.appendChild(createStatCard('green', 'ri-checkbox-circle-line', '0', '今日已完成', '/equipment/repair.html', '今日'));
+            grid.appendChild(createStatCard('purple', 'ri-history-line', '0', '累计完成', '/equipment/repair.html', '历史'));
+        }
+
+        loadStats();
+    }
+
+    function createStatCard(color, icon, value, label, link, extra) {
+        const div = document.createElement('div');
+        div.className = 'stat-card ' + color;
+        div.onclick = function() {
+            if (link.startsWith('javascript:')) { eval(link.substring('javascript:'.length)); }
+            else { window.location.href = link; }
+        };
+        div.innerHTML =
+            '<div class="icon"><i class="' + icon + '"></i></div>' +
+            '<h3>' + value + '</h3>' +
+            '<p>' + label + '</p>' +
+            (extra ? '<div class="stat-extra">' + extra + '</div>' : '');
+        return div;
+    }
+
+    // ==================== 加载统计数据 ====================
+    async function loadStats() {
+        try {
+            const role = currentUser ? currentUser.role : null;
+            if (!role) return;
+            var allLabs = [], todayReservations = [];
+            if (role !== 'REPAIR') {
+                var labsResponse = await fetch('/api/lab/all', { headers: getHeaders() });
+                var labsResult = await labsResponse.json();
+                if (labsResult.code === 200) {
+                    allLabs = labsResult.data;
+                    renderStatusBoard();
+                }
+            }
+            if (role !== 'REPAIR') {
+                var remindResponse = await fetch('/api/reservation/todayReminders', { headers: getHeaders() });
+                var remindResult = await remindResponse.json();
+                if (remindResult.code === 200) {
+                    todayReservations = remindResult.data || [];
+                    renderReminders(todayReservations);
+                }
+            }
+            var cards = document.querySelectorAll('#statsGrid .stat-card h3');
+            if (role === 'ADMIN') {
+                if (cards[0]) cards[0].textContent = allLabs.length;
+                if (cards[1]) cards[1].textContent = allLabs.filter(l => l.status === 1).length;
+                if (cards[2]) cards[2].textContent = todayReservations.length;
+                var pendingRes = await fetch('/api/reservation/list', {
+                    method: 'POST', headers: getHeaders(),
+                    body: JSON.stringify({ status: 'PENDING', pageNum: 1, pageSize: 1 })
+                });
+                var pendingData = await pendingRes.json();
+                if (cards[3]) cards[3].textContent = pendingData.code === 200 && pendingData.data ? pendingData.data.total : 0;
+                try {
+                    var userRes = await fetch('/api/admin/users', { headers: getHeaders() });
+                    var userData = await userRes.json();
+                    if (cards[4]) cards[4].textContent = userData.code === 200 && userData.data ? userData.data.length : 0;
+                } catch (e) { if (cards[4]) cards[4].textContent = '0'; }
+                if (cards[5]) cards[5].textContent = '-';
+                if (cards[6]) cards[6].textContent = '-';
+                if (cards[7]) cards[7].textContent = '5';
+            }
+            else if (role === 'LAB_ADMIN') {
+                if (cards[0]) cards[0].textContent = allLabs.length;
+                if (cards[1]) cards[1].textContent = allLabs.filter(l => l.status === 1).length;
+                if (cards[2]) cards[2].textContent = todayReservations.length;
+                var pendingRes = await fetch('/api/reservation/list', {
+                    method: 'POST', headers: getHeaders(),
+                    body: JSON.stringify({ status: 'PENDING', pageNum: 1, pageSize: 1 })
+                });
+                var pendingData = await pendingRes.json();
+                if (cards[3]) cards[3].textContent = pendingData.code === 200 && pendingData.data ? pendingData.data.total : 0;
+                if (cards[4]) cards[4].textContent = '-';
+                if (cards[5]) cards[5].textContent = '-';
+            }
+            else if (role === 'TEACHER' || role === 'STUDENT') {
+                if (cards[0]) cards[0].textContent = allLabs.length;
+                if (cards[1]) cards[1].textContent = allLabs.filter(l => l.status === 1).length;
+                if (cards[2]) cards[2].textContent = todayReservations.length;
+                if (cards[3]) cards[3].textContent = '-';
+                if (cards[4]) cards[4].textContent = '-';
+                if (cards[5]) cards[5].textContent = '-';
+            }
+        } catch (error) { console.error('加载统计数据失败:', error); }
+    }
+
+    // ==================== 角色专属渲染 ====================
+    function renderAdminExtras() {
+        if (!currentUser) return;
+        const role = currentUser.role;
+        const hour = new Date().getHours();
+        const greeting = hour < 6 ? '凌晨好' : (hour < 12 ? '早上好' : (hour < 18 ? '下午好' : '晚上好'));
+        const realName = currentUser.realName || currentUser.username || '用户';
+        const week = ['日','一','二','三','四','五','六'][new Date().getDay()];
+        const dateStr = new Date().getFullYear() + '年' + (new Date().getMonth()+1) + '月' + new Date().getDate() + '日 星期' + week;
+
+        // 显示欢迎横幅
+        document.getElementById('admin-welcome').classList.remove('hidden');
+
+        // 根据角色设置不同的欢迎语和快捷操作
+        var welcomeTitle = document.getElementById('welcomeTitle');
+        var welcomeSubtitle = document.getElementById('welcomeSubtitle');
+        var quickActions = document.getElementsByClassName('quick-actions')[0];
+
+        if (role === 'ADMIN') {
+            welcomeTitle.textContent = greeting + '，' + realName + ' 系统管理员 👋';
+            welcomeSubtitle.innerHTML = '负责系统基础数据维护、用户管理、角色权限分配、系统参数配置 — 今天是 <span id="welcomeDate"></span>';
+            quickActions.innerHTML =
+                '<a class="quick-action" href="javascript:showSection(\'users\')"><i class="ri-user-add-line"></i> 用户管理</a>' +
+                '<a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 实验室管理</a>' +
+                '<a class="quick-action" href="/reservation/review.html"><i class="ri-shield-check-line"></i> 预约审核</a>' +
+                '<a class="quick-action" href="/equipment/list.html"><i class="ri-tools-line"></i> 设备管理</a>';
+            document.getElementById('admin-overview').classList.remove('hidden');
+            loadReservationStats();
+            loadResourceStats();
+        }
+        else if (role === 'LAB_ADMIN') {
+            welcomeTitle.textContent = greeting + '，' + realName + ' 实验室管理员 👋';
+            welcomeSubtitle.innerHTML = '负责实验室信息维护、设备管理、预约审批、安全检查 — 今天是 <span id="welcomeDate"></span>';
+            quickActions.innerHTML =
+                '<a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 实验室管理</a>' +
+                '<a class="quick-action" href="/equipment/list.html"><i class="ri-tools-line"></i> 设备管理</a>' +
+                '<a class="quick-action" href="/reservation/review.html"><i class="ri-shield-check-line"></i> 预约审核</a>' +
+                '<a class="quick-action" href="/equipment/repair.html"><i class="ri-alert-line"></i> 设备报修</a>';
+        }
+        else if (role === 'TEACHER') {
+            welcomeTitle.textContent = greeting + '，' + realName + ' 老师 👋';
+            welcomeSubtitle.innerHTML = '您可以申请实验室使用、管理课程实验安排、查看设备状态 — 今天是 <span id="welcomeDate"></span>';
+            quickActions.innerHTML =
+                '<a class="quick-action" href="/reservation/book.html"><i class="ri-calendar-check-line"></i> 预约实验室</a>' +
+                '<a class="quick-action" href="/reservation/my.html"><i class="ri-file-list-line"></i> 我的预约</a>' +
+                '<a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 实验室列表</a>' +
+                '<a class="quick-action" href="/equipment/list.html"><i class="ri-tools-line"></i> 设备列表</a>';
+        }
+        else if (role === 'STUDENT') {
+            welcomeTitle.textContent = greeting + '，' + realName + ' 同学 👋';
+            welcomeSubtitle.innerHTML = '您可以查看实验室信息、提交预约申请、申请设备使用 — 今天是 <span id="welcomeDate"></span>';
+            quickActions.innerHTML =
+                '<a class="quick-action" href="/reservation/book.html"><i class="ri-calendar-check-line"></i> 预约实验室</a>' +
+                '<a class="quick-action" href="/reservation/my.html"><i class="ri-file-list-line"></i> 我的预约</a>' +
+                '<a class="quick-action" href="/lab/list.html"><i class="ri-building-line"></i> 实验室列表</a>' +
+                '<a class="quick-action" href="/equipment/list.html"><i class="ri-tools-line"></i> 设备列表</a>';
+        }
+        else if (role === 'REPAIR') {
+            welcomeTitle.textContent = greeting + '，' + realName + ' 维修人员 👋';
+            welcomeSubtitle.innerHTML = '负责查看设备报修信息、处理维修任务、填写维修结果 — 今天是 <span id="welcomeDate"></span>';
+            quickActions.innerHTML =
+                '<a class="quick-action" href="/equipment/repair.html"><i class="ri-alert-line"></i> 待处理报修</a>' +
+                '<a class="quick-action" href="/equipment/repair.html"><i class="ri-tools-line"></i> 维修任务</a>' +
+                '<a class="quick-action" href="/equipment/repair.html"><i class="ri-history-line"></i> 维修记录</a>';
+        }
+
+        document.getElementById('welcomeDate').textContent = dateStr;
+
+        // 维修人员：把"最近活动"换成"今日任务"
+        if (role === 'REPAIR') {
+            document.getElementById('reminderAddBtn').style.display = 'none';
+            document.getElementById('reminderTitle').innerHTML = '<i class="ri-tools-line"></i> 待处理报修';
+            document.getElementById('activityTitle').innerHTML = '<i class="ri-calendar-check-line"></i> 今日任务';
+            loadRepairTasks();
+        } else {
+            loadRecentActivities();
+        }
+    }
+
+    async function loadRoleDistribution() {
+        try {
+            var res = await fetch('/api/admin/users', { headers: getHeaders() });
+            var result = await res.json();
+            if (result.code !== 200 || !result.data) return;
+            var users = result.data;
+            var counts = { 'ADMIN':0, 'LAB_ADMIN':0, 'TEACHER':0, 'STUDENT':0, 'REPAIR':0 };
+            users.forEach(function(u) { if (counts[u.role] !== undefined) counts[u.role]++; });
+            var total = users.length;
+            document.getElementById('roleChartTotal').textContent = total;
+            Object.keys(counts).forEach(function(k) {
+                var el = document.getElementById('cnt' + k);
+                if (el) el.textContent = counts[k];
+            });
+            // 圆环图：周长 = 2 * PI * 80 = 502.65
+            var circumference = 502;
+            var studentPct = total > 0 ? (counts.STUDENT / total) : 0;
+            var dashArray = (studentPct * circumference) + ' ' + circumference;
+            var fg = document.getElementById('roleChartFg');
+            if (fg) {
+                fg.setAttribute('stroke-dasharray', dashArray);
+                fg.setAttribute('stroke', '#10b981');
+            }
+        } catch (e) { console.warn('加载用户角色分布失败', e); }
+    }
+
+    async function loadHealthMetrics() {
+        // 简单模拟：根据时间生成一个"今日访问"值
+        var now = new Date();
+        var visits = Math.floor(Math.random() * 50) + 30;
+        var el = document.getElementById('todayVisits');
+        if (el) el.textContent = visits;
+    }
+
+    /**
+     * 加载预约审核统计数据
+     */
+    async function loadReservationStats() {
+        try {
+            var res = await fetch('/api/reservation/list', {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ pageNum: 1, pageSize: 9999 })
+            });
+            var result = await res.json();
+            if (result.code !== 200 || !result.data) return;
+
+            var reservations = result.data.list || result.data.records || result.data;
+            if (!Array.isArray(reservations)) return;
+
+            var counts = { PENDING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0, COMPLETED: 0 };
+            reservations.forEach(function(r) {
+                if (r && r.status && counts[r.status] !== undefined) counts[r.status]++;
+            });
+
+            var pendingEl = document.getElementById('dashPending');
+            var approvedEl = document.getElementById('dashApproved');
+            var rejectedEl = document.getElementById('dashRejected');
+            var totalEl = document.getElementById('dashTotal');
+
+            if (pendingEl) pendingEl.textContent = counts.PENDING;
+            if (approvedEl) approvedEl.textContent = counts.APPROVED;
+            if (rejectedEl) rejectedEl.textContent = counts.REJECTED;
+            if (totalEl) totalEl.textContent = reservations.length;
+        } catch (e) {
+            console.warn('加载预约统计失败', e);
+        }
+    }
+
+    /**
+     * 加载资源概览统计数据（实验室和设备）
+     */
+    async function loadResourceStats() {
+        // 加载实验室统计
+        try {
+            var labRes = await fetch('/api/lab/list', {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ pageNum: 1, pageSize: 9999 })
+            });
+            var labResult = await labRes.json();
+            if (labResult.code === 200 && labResult.data) {
+                var labs = labResult.data.list || labResult.data.records || labResult.data;
+                if (Array.isArray(labs)) {
+                    var labsEl = document.getElementById('dashLabs');
+                    if (labsEl) labsEl.textContent = labs.length;
+                }
+            }
+        } catch (e) { console.warn('加载实验室统计失败', e); }
+
+        // 加载设备统计
+        try {
+            var equipRes = await fetch('/api/equipment/list', {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ pageNum: 1, pageSize: 9999 })
+            });
+            var equipResult = await equipRes.json();
+            if (equipResult.code === 200 && equipResult.data) {
+                var equipments = equipResult.data.list || equipResult.data.records || equipResult.data;
+                if (Array.isArray(equipments)) {
+                    var totalCount = equipments.length;
+                    var normalCount = 0;
+                    var repairCount = 0;
+                    equipments.forEach(function(e) {
+                        if (e && e.status === 'NORMAL') normalCount++;
+                        if (e && (e.status === 'REPAIRING' || e.status === 'BROKEN')) repairCount++;
+                    });
+
+                    var equipEl = document.getElementById('dashEquip');
+                    var equipOkEl = document.getElementById('dashEquipOk');
+                    var equipRepairEl = document.getElementById('dashEquipRepair');
+
+                    if (equipEl) equipEl.textContent = totalCount;
+                    if (equipOkEl) equipOkEl.textContent = normalCount;
+                    if (equipRepairEl) equipRepairEl.textContent = repairCount;
+                }
+            }
+        } catch (e) { console.warn('加载设备统计失败', e); }
+    }
+
+    async function loadRecentActivities() {
+        var list = document.getElementById('activityList');
+        if (!list) return;
+
+        // 模拟最近活动（待接入实际审计日志接口）
+        var activities = [
+            { type: 'success', icon: 'ri-user-add-line', title: '新用户注册', desc: '学生账号 student 注册成功', time: '5 分钟前' },
+            { type: 'info', icon: 'ri-calendar-check-line', title: '预约审核通过', desc: '教师 teacher 审核通过化学实验室预约', time: '15 分钟前' },
+            { type: 'warn', icon: 'ri-tools-line', title: '设备报修', desc: '显微镜 #001 镜头模糊需要清洁', time: '1 小时前' },
+            { type: 'success', icon: 'ri-checkbox-circle-line', title: '维修完成', desc: '离心机 #003 维修完成已归还', time: '2 小时前' },
+            { type: 'info', icon: 'ri-building-line', title: '实验室状态变更', desc: '物理实验室B 设为停用', time: '3 小时前' }
+        ];
+        list.innerHTML = activities.map(function(a) {
+            return '<div class="timeline-item ' + a.type + '">' +
+                '<div class="timeline-icon"><i class="' + a.icon + '"></i></div>' +
+                '<div class="timeline-content">' +
+                    '<div class="timeline-title">' + a.title + '</div>' +
+                    '<div class="timeline-desc">' + a.desc + '</div>' +
+                '</div>' +
+                '<div class="timeline-time">' + a.time + '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function loadRepairTasks() {
+        var list = document.getElementById('activityList');
+        if (!list) return;
+        var tasks = [
+            { type: 'warn', icon: 'ri-alert-line', title: '紧急报修', desc: 'A栋301 - 显微镜镜头模糊', time: '09:00' },
+            { type: 'info', icon: 'ri-tools-line', title: '维修中', desc: 'B栋205 - 离心机电机故障', time: '14:00' },
+            { type: 'success', icon: 'ri-checkbox-circle-line', title: '已完成', desc: 'C栋102 - 投影仪灯泡更换', time: '16:30' }
+        ];
+        list.innerHTML = tasks.map(function(t) {
+            return '<div class="timeline-item ' + t.type + '">' +
+                '<div class="timeline-icon"><i class="' + t.icon + '"></i></div>' +
+                '<div class="timeline-content">' +
+                    '<div class="timeline-title">' + t.title + '</div>' +
+                    '<div class="timeline-desc">' + t.desc + '</div>' +
+                '</div>' +
+                '<div class="timeline-time">' + t.time + '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    // ==================== 渲染实验室状态 ====================
+    function renderStatusBoard() {
+        var board = document.getElementById('statusBoard');
+        var role = currentUser ? currentUser.role : null;
+
+        if (role === 'REPAIR') {
+            board.innerHTML =
+                '<div class="status-card">' +
+                '<div class="status-header"><h4>待处理报修</h4><span class="status-dot busy"></span></div>' +
+                '<div class="status-info"><div>状态：<span style="color:#f59e0b">处理中</span></div></div>' +
+                '</div>' +
+                '<div class="status-card">' +
+                '<div class="status-header"><h4>维修中</h4><span class="status-dot full"></span></div>' +
+                '<div class="status-info"><div>状态：<span style="color:#ef4444">紧急</span></div></div>' +
+                '</div>' +
+                '<div class="status-card">' +
+                '<div class="status-header"><h4>今日已完成</h4><span class="status-dot free"></span></div>' +
+                '<div class="status-info"><div>状态：<span style="color:#10b981">正常</span></div></div>' +
+                '</div>';
+            return;
+        }
+
+        if (allLabs.length === 0) {
+            board.innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">暂无实验室数据</div>';
+            return;
+        }
+
+        board.innerHTML = allLabs.map(function(lab) {
+            var status = 'free', statusText = '空闲中', statusColor = '#10b981';
+            if (lab.status === 0) { status = 'offline'; statusText = '停用中'; statusColor = '#6b7280'; }
+            else { statusText = '开放中'; }
+            return '<div class="status-card"><div class="status-header"><h4>' + lab.labName + '</h4><span class="status-dot ' + status + '"></span></div><div class="status-info"><div>位置：<span>' + (lab.location || '-') + '</span></div><div style="margin-top: 4px;">容量：<span>' + (lab.capacity || 0) + '人</span></div><div style="margin-top: 4px; color: ' + statusColor + ';">' + statusText + '</div></div></div>';
+        }).join('');
+    }
+
+    // ==================== 渲染预约提醒 ====================
+    function renderReminders(reminders) {
+        var list = document.getElementById('reminderList');
+        var role = currentUser ? currentUser.role : null;
+
+        if (role === 'REPAIR') {
+            list.innerHTML =
+                '<div class="reminder-item">' +
+                '<div class="reminder-time"><div class="time">09:00</div><div class="date">今日</div></div>' +
+                '<div class="reminder-divider"></div>' +
+                '<div class="reminder-content"><div class="lab-name">显微镜 #001</div><div class="purpose">镜头模糊，需要清洁</div></div>' +
+                '<span class="reminder-status badge badge-warning">待处理</span>' +
+                '</div>' +
+                '<div class="reminder-item">' +
+                '<div class="reminder-time"><div class="time">14:00</div><div class="date">今日</div></div>' +
+                '<div class="reminder-divider"></div>' +
+                '<div class="reminder-content"><div class="lab-name">离心机 #003</div><div class="purpose">无法启动，电机故障</div></div>' +
+                '<span class="reminder-status badge badge-danger">紧急</span>' +
+                '</div>';
+            return;
+        }
+
+        if (!reminders || reminders.length === 0) {
+            list.innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">暂无今日预约</div>';
+            return;
+        }
+
+        list.innerHTML = reminders.map(function(r) {
+            return '<div class="reminder-item"><div class="reminder-time"><div class="time">' + (r.startTime || '--:--') + '</div><div class="date">今日</div></div><div class="reminder-divider"></div><div class="reminder-content"><div class="lab-name">' + (r.labName || '未知实验室') + '</div><div class="purpose">' + (r.purpose || '无目的') + '</div></div><span class="reminder-status badge badge-success">已通过</span></div>';
+        }).join('');
+    }
+
+    // ==================== Section 切换 ====================
+    function showSection(section) {
+        const role = currentUser ? currentUser.role : null;
+        if (!role) return;
+
+        const menuConfig = window.Auth && window.Auth.ROLE_MENUS ?
+            window.Auth.ROLE_MENUS[role] : null;
+        if (menuConfig && menuConfig.dashboardSections &&
+            !menuConfig.dashboardSections.includes(section)) {
+            showToast('您没有权限访问此功能', 'warning');
+            return;
+        }
+
+        document.querySelectorAll('[id$="-section"]').forEach(function(el) {
+            el.classList.add('hidden');
+        });
+        var targetSection = document.getElementById(section + '-section');
+        if (targetSection) targetSection.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-menu a').forEach(function(el) {
+            el.classList.remove('active');
+        });
+        document.querySelectorAll('.nav-menu a').forEach(function(link) {
+            var onclickStr = link.getAttribute('onclick') || '';
+            if (onclickStr.indexOf("'" + section + "'") !== -1) {
+                link.classList.add('active');
+            }
+        });
+
+        var titles = { 'dashboard': '控制台', 'users': '用户管理', 'profile': '个人设置' };
+        var pageTitle = document.getElementById('pageTitle');
+        if (pageTitle) pageTitle.textContent = titles[section] || '控制台';
+
+        if (section === 'dashboard') {
+            history.replaceState(null, '', '/dashboard.html');
+        } else {
+            history.replaceState(null, '', '/dashboard.html?section=' + section);
+        }
+
+        if (section === 'users') loadUsers();
+        if (section === 'profile') updateUserDisplay();
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    // ==================== 用户管理 ====================
+    async function loadUsers() {
+        try {
+            var response = await fetch('/api/admin/users', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                allUsers = result.data;
+                userPagination.total = allUsers.length;
+                userPagination.page = 1;
+                handleUserSearch();
+            }
+        } catch (error) { showToast('加载用户失败', 'error'); }
+    }
+
+    function handleUserSearch() {
+        var keyword = document.getElementById('userSearch').value.toLowerCase().trim();
+        var role = document.getElementById('userRoleFilter').value;
+        filteredUsers = allUsers.filter(function(user) {
+            var matchKeyword = !keyword || (user.username && user.username.toLowerCase().indexOf(keyword) !== -1) || (user.realName && user.realName.toLowerCase().indexOf(keyword) !== -1);
+            var matchRole = !role || user.role === role;
+            return matchKeyword && matchRole;
+        });
+        userPagination.total = filteredUsers.length;
+        userPagination.page = 1;
+        renderUsers();
+        renderUserPagination();
+    }
+
+    function resetUserSearch() {
+        document.getElementById('userSearch').value = '';
+        document.getElementById('userRoleFilter').value = '';
+        handleUserSearch();
+        showToast('搜索条件已重置', 'info');
+    }
+
+    function renderUsers() {
+        var start = (userPagination.page - 1) * userPagination.size;
+        var end = start + userPagination.size;
+        var pageData = filteredUsers.slice(start, end);
+        var tbody = document.getElementById('userTableBody');
+        var isAdmin = currentUser && currentUser.role === 'ADMIN';
+        tbody.innerHTML = pageData.map(function(user) {
+            var roleClass = user.role === 'ADMIN' ? 'badge-danger' :
+                            user.role === 'LAB_ADMIN' ? 'badge-warning' :
+                            user.role === 'TEACHER' ? 'badge-info' :
+                            user.role === 'STUDENT' ? 'badge-success' : 'badge-warning';
+            var html = '<tr><td>' + user.userId + '</td><td>' + user.username + '</td><td>' + user.realName + '</td><td><span class="badge ' + roleClass + '">' + getRoleName(user.role) + '</span></td><td>' + (user.email || '-') + '</td><td>' + (user.phone || '-') + '</td><td><span class="badge badge-success">正常</span></td><td>';
+            if (isAdmin) {
+                html += '<button class="btn-sm btn-edit" onclick="editUser(' + user.userId + ')" data-tip="编辑用户"><i class="ri-edit-line"></i></button>';
+                html += '<button class="btn-sm btn-reset" onclick="openResetPwdModal(' + user.userId + ',\'' + user.username + '\')" data-tip="重置密码"><i class="ri-key-2-line"></i></button>';
+                if (user.username !== currentUser.username) {
+                    html += '<button class="btn-sm btn-delete" onclick="deleteUser(' + user.userId + ')" data-tip="删除用户"><i class="ri-delete-bin-line"></i></button>';
+                }
+            } else {
+                html += '-';
+            }
+            html += '</td></tr>';
+            return html;
+        }).join('');
+    }
+
+    function renderUserPagination() {
+        var totalPages = Math.ceil(userPagination.total / userPagination.size) || 1;
+        var container = document.getElementById('userPagination');
+        var html = '<button onclick="changeUserPage(' + (userPagination.page - 1) + ')"' + (userPagination.page <= 1 ? ' disabled' : '') + '><i class="ri-arrow-left-s-line"></i></button>';
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= userPagination.page - 1 && i <= userPagination.page + 1)) {
+                html += '<button class="' + (i === userPagination.page ? 'active' : '') + '" onclick="changeUserPage(' + i + ')">' + i + '</button>';
+            } else if (i === userPagination.page - 2 || i === userPagination.page + 2) { html += '<span style="color:rgba(255,255,255,0.3)">...</span>'; }
+        }
+        html += '<button onclick="changeUserPage(' + (userPagination.page + 1) + ')"' + (userPagination.page >= totalPages ? ' disabled' : '') + '><i class="ri-arrow-right-s-line"></i></button>';
+        html += '<span class="pagination-info">共 ' + userPagination.total + ' 条</span>';
+        html += '<select class="page-size-select" onchange="changeUserPageSize(this.value)">';
+        [5, 10, 20, 50].forEach(function(size) { html += '<option value="' + size + '"' + (userPagination.size === size ? ' selected' : '') + '>' + size + '条/页</option>'; });
+        html += '</select>'; container.innerHTML = html;
+    }
+    function changeUserPage(page) { var totalPages = Math.ceil(userPagination.total / userPagination.size) || 1; if (page < 1 || page > totalPages) return; userPagination.page = page; renderUsers(); renderUserPagination(); }
+    function changeUserPageSize(size) { userPagination.size = parseInt(size); userPagination.page = 1; renderUsers(); renderUserPagination(); }
+    function openUserModal() { editingUserId = null; document.getElementById('userModalTitle').textContent = '新增用户'; document.getElementById('userUsername').value = ''; document.getElementById('userPassword').value = ''; document.getElementById('userPasswordGroup').style.display = 'block'; document.getElementById('userRealName').value = ''; document.getElementById('userRole').value = 'STUDENT'; document.getElementById('userEmail').value = ''; document.getElementById('userPhone').value = ''; document.getElementById('userModal').classList.add('active'); }
+    function closeUserModal() { document.getElementById('userModal').classList.remove('active'); }
+    async function saveUser() {
+        var userData = { username: document.getElementById('userUsername').value.trim(), password: document.getElementById('userPassword').value, realName: document.getElementById('userRealName').value.trim(), role: document.getElementById('userRole').value, email: document.getElementById('userEmail').value.trim(), phone: document.getElementById('userPhone').value.trim() };
+        if (!userData.username || !userData.realName) { showToast('请填写用户名和姓名', 'warning'); return; }
+        if (!editingUserId && !userData.password) { showToast('请填写密码', 'warning'); return; }
+        var url = editingUserId ? '/api/admin/users/' + editingUserId : '/api/admin/users';
+        var method = editingUserId ? 'PUT' : 'POST';
+        if (editingUserId) delete userData.password;
+        try {
+            var response = await fetch(url, { method: method, headers: getHeaders(), body: JSON.stringify(userData) });
+            var result = await response.json();
+            if (result.code === 200) { closeUserModal(); showToast(editingUserId ? '修改成功' : '新增成功', 'success'); loadUsers(); }
+            else { showToast(result.message || '保存失败', 'error'); }
+        } catch (error) { showToast('保存失败', 'error'); }
+    }
+    function editUser(userId) {
+        var user = allUsers.find(function(u) { return u.userId === userId; });
+        if (!user) return; editingUserId = userId;
+        document.getElementById('userModalTitle').textContent = '编辑用户';
+        document.getElementById('userUsername').value = user.username;
+        document.getElementById('userPassword').value = '';
+        document.getElementById('userPasswordGroup').style.display = 'none';
+        document.getElementById('userRealName').value = user.realName;
+        document.getElementById('userRole').value = user.role;
+        document.getElementById('userEmail').value = user.email || '';
+        document.getElementById('userPhone').value = user.phone || '';
+        document.getElementById('userModal').classList.add('active');
+    }
+    async function deleteUser(userId) {
+        if (!confirm('确定要删除该用户吗？')) return;
+        try { var response = await fetch('/api/admin/users/' + userId, { method: 'DELETE', headers: getHeaders() }); var result = await response.json(); if (result.code === 200) { showToast('删除成功', 'success'); loadUsers(); } else { showToast(result.message || '删除失败', 'error'); } }
+        catch (error) { showToast('删除失败', 'error'); }
+    }
+
+    // ==================== 重置密码 ====================
+    function openResetPwdModal(userId, username) {
+        if (username === (currentUser ? currentUser.username : '')) {
+            showToast('不能重置自己的密码，请使用个人设置', 'warning');
+            return;
+        }
+        resetPwdUserId = userId;
+        document.getElementById('resetPwdTarget').value = username;
+        document.getElementById('resetPwdNew').value = '';
+        document.getElementById('resetPwdConfirm').value = '';
+        document.getElementById('resetPwdModal').classList.add('active');
+    }
+    function closeResetPwdModal() { document.getElementById('resetPwdModal').classList.remove('active'); resetPwdUserId = null; }
+    async function confirmResetPassword() {
+        var newPwd = document.getElementById('resetPwdNew').value;
+        var confirmPwd = document.getElementById('resetPwdConfirm').value;
+        if (!newPwd || newPwd.length < 6) { showToast('新密码至少6位', 'warning'); return; }
+        if (newPwd !== confirmPwd) { showToast('两次输入的密码不一致', 'warning'); return; }
+        try {
+            var response = await fetch('/api/admin/users/' + resetPwdUserId + '/reset-password', {
+                method: 'POST', headers: getHeaders(),
+                body: JSON.stringify({ newPassword: newPwd })
+            });
+            var result = await response.json();
+            if (result.code === 200) {
+                showToast(result.message, 'success');
+                closeResetPwdModal();
+                loadUsers();
+            } else {
+                showToast(result.message || '重置失败', 'error');
+            }
+        } catch (e) { showToast('重置失败', 'error'); }
+    }
+
+    async function changePassword() {
+        var oldPassword = document.getElementById('oldPassword').value;
+        var newPassword = document.getElementById('newPassword').value;
+        var confirmPassword = document.getElementById('confirmPassword').value;
+        if (!oldPassword || !newPassword || !confirmPassword) { showToast('请填写所有密码字段', 'warning'); return; }
+        if (newPassword.length < 6) { showToast('新密码至少6位', 'warning'); return; }
+        if (newPassword !== confirmPassword) { showToast('两次输入的新密码不一致', 'warning'); return; }
+        try { var response = await fetch('/api/auth/password', { method: 'PUT', headers: getHeaders(), body: JSON.stringify({ oldPassword: oldPassword, newPassword: newPassword }) }); var result = await response.json(); if (result.code === 200) { showToast('密码修改成功', 'success'); document.getElementById('oldPassword').value = ''; document.getElementById('newPassword').value = ''; document.getElementById('confirmPassword').value = ''; } else { showToast(result.message || '密码修改失败', 'error'); } }
+        catch (error) { showToast('密码修改失败', 'error'); }
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('saved_username');
+        showToast('已退出登录', 'info');
+        setTimeout(function() { window.location.href = '/login.html'; }, 500);
+    }
+
+    document.querySelectorAll('.modal').forEach(function(modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal.active').forEach(function(modal) {
+                modal.classList.remove('active');
+            });
+        }
+    });
+</script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

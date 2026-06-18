@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备报修 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%), radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%), radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%); animation: fluidMove 15s ease-in-out infinite; filter: blur(40px); }
+        @keyframes fluidMove { 0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); } 25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); } 50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); } 75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); } }
+        .glow-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%); }
+        .noise { position: absolute; inset: 0; opacity: 0.02; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256  256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateX(120%); animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards; pointer-events: auto; max-width: 400px; }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .toast-warning { background: rgba(251, 146, 60, 0.15); color: #fbbf24; border-color: rgba(251, 146, 60, 0.3); }
+        .toast-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .role-repair { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 20px; border-radius: 16px; position: relative; overflow: hidden; transition: all 0.3s; }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4); }
+        .stat-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+        .stat-card.warning::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
+        .stat-card.info::before { background: linear-gradient(180deg, #3b82f6, #2563eb); }
+        .stat-card.primary::before { background: linear-gradient(180deg, #ec4899, #8b5cf6); }
+        .stat-card.success::before { background: linear-gradient(180deg, #10b981, #059669); }
+        .stat-card.gray::before { background: linear-gradient(180deg, #6b7280, #4b5563); }
+        .stat-card .label { font-size: 12px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; margin-bottom: 10px; }
+        .stat-card .value { font-size: 32px; font-weight: 700; color: #fff; line-height: 1; }
+        .stat-card .icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 48px; opacity: 0.12; }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer; margin-right: 6px; transition: all 0.3s; font-weight: 600; }
+        .btn-view { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-edit { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .btn-process { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-complete { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-cancel { background: linear-gradient(135deg, #6b7280, #4b5563); color: white; }
+        .btn-sm:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        .tab-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-bar button { padding: 10px 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .tab-bar button:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .tab-bar button.active { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; border-color: transparent; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); }
+        .tab-bar .count { background: rgba(255,255,255,0.2); padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+        .tab-bar button.active .count { background: rgba(255,255,255,0.3); }
+        .search-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-bar input, .search-bar select { padding: 12px 18px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .search-bar input::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .search-bar input:focus, .search-bar select:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .search-bar input { flex: 1; min-width: 200px; }
+        .search-bar select { color: rgba(255, 255, 255, 0.7); min-width: 140px; }
+        .search-bar select option { background: #1a1a2e; color: #fff; }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table th, .data-table td { padding: 14px 16px; text-align: left; }
+        .data-table th { background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.6); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .data-table td { color: rgba(255, 255, 255, 0.8); font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
+        .data-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+        .badge-pending { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .badge-processing { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
+        .badge-completed { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-closed { background: rgba(107, 114, 128, 0.1); color: #9ca3af; border-color: rgba(107, 114, 128, 0.2); }
+        .badge-rejected { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .pagination button { padding: 8px 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 13px; font-weight: 500; }
+        .pagination button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(236, 72, 153, 0.3); }
+        .pagination button.active { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; border-color: transparent; }
+        .pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+        .pagination-info { color: rgba(255, 255, 255, 0.5); font-size: 13px; margin-left: 16px; }
+        .page-size-select { padding: 8px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; font-size: 13px; cursor: pointer; outline: none; }
+        .page-size-select option { background: #1a1a2e; color: #fff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: rgba(20, 20, 30, 0.95); backdrop-filter: blur(30px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 32px; border-radius: 24px; width: 100%; max-width: 540px; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 32px 64px rgba(0, 0, 0, 0.5); position: relative; overflow: hidden; max-height: 90vh; overflow-y: auto; }
+        .modal-content.wide { max-width: 760px; }
+        .modal-content::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6); border-radius: 0 0 3px 3px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 20px; font-weight: 700; color: #fff; }
+        .close-btn { font-size: 28px; color: rgba(255, 255, 255, 0.5); cursor: pointer; background: none; border: none; transition: color 0.3s; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+        .close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .form-group input::placeholder, .form-group textarea::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .form-group select option { background: #1a1a2e; color: #fff; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        .detail-item { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .detail-item label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .detail-item span { font-size: 15px; color: #fff; font-weight: 500; }
+        .detail-description { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 16px; }
+        .detail-description label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .detail-description p { font-size: 14px; color: rgba(255, 255, 255, 0.8); line-height: 1.6; white-space: pre-wrap; }
+        .detail-status-bar { display: flex; align-items: center; gap: 12px; padding: 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 20px; }
+        .detail-status-bar label { font-size: 12px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .flow-steps { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+        .flow-step { display: flex; align-items: center; gap: 8px; flex: 1; }
+        .flow-step .dot { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 13px; color: rgba(255,255,255,0.5); flex-shrink: 0; }
+        .flow-step.active .dot { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.2); }
+        .flow-step.done .dot { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .flow-step .label { font-size: 12px; color: rgba(255,255,255,0.5); }
+        .flow-step.active .label, .flow-step.done .label { color: #fff; }
+        .flow-line { flex: 1; height: 2px; background: rgba(255,255,255,0.1); margin: 0 4px; }
+        .flow-line.done { background: linear-gradient(90deg, #10b981, #34d399); }
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state i { font-size: 64px; color: rgba(255,255,255,0.1); margin-bottom: 16px; }
+        .empty-state h3 { font-size: 18px; color: rgba(255,255,255,0.5); margin-bottom: 8px; }
+        .empty-state p { font-size: 14px; color: rgba(255,255,255,0.3); }
+        .hidden { display: none !important; }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @keyframes tipIn { from { opacity: 0; transform: translateX(-50%) translateY(4px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } .menu-toggle { display: flex; align-items: center; justify-content: center; } .search-bar { flex-direction: column; } .search-bar input, .search-bar select { width: 100%; } .detail-grid { grid-template-columns: 1fr; } .flow-steps { flex-direction: column; align-items: flex-start; } .flow-line { display: none; } }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单由 auth.js 动态渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1>设备报修</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat-card primary">
+            <div class="label">总报修数</div>
+            <div class="value" id="statTotal">0</div>
+            <i class="ri-alert-line icon"></i>
+        </div>
+        <div class="stat-card warning">
+            <div class="label">待处理</div>
+            <div class="value" id="statPending">0</div>
+            <i class="ri-time-line icon"></i>
+        </div>
+        <div class="stat-card info">
+            <div class="label">处理中</div>
+            <div class="value" id="statProcessing">0</div>
+            <i class="ri-loader-4-line icon"></i>
+        </div>
+        <div class="stat-card success">
+            <div class="label">已完成</div>
+            <div class="value" id="statCompleted">0</div>
+            <i class="ri-checkbox-circle-line icon"></i>
+        </div>
+        <div class="stat-card gray">
+            <div class="label">已关闭</div>
+            <div class="value" id="statClosed">0</div>
+            <i class="ri-close-circle-line icon"></i>
+        </div>
+    </div>
+
+    <div class="content-section">
+        <div class="section-header">
+            <h2 id="tableTitle"><i class="ri-alert-line"></i> 报修记录</h2>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn-secondary" onclick="goToEquipment()"><i class="ri-tools-line"></i> 设备列表</button>
+                <button class="btn-primary" id="submitBtn" onclick="openSubmitModal()"><i class="ri-add-line"></i> 提交报修</button>
+            </div>
+        </div>
+
+        <div class="tab-bar" id="tabBar">
+            <button class="active" data-tab="ALL"><i class="ri-list-line"></i> 全部 <span class="count" id="tabCountAll">0</span></button>
+            <button data-tab="PENDING"><i class="ri-time-line"></i> 待处理 <span class="count" id="tabCountPending">0</span></button>
+            <button data-tab="PROCESSING"><i class="ri-loader-4-line"></i> 处理中 <span class="count" id="tabCountProcessing">0</span></button>
+            <button data-tab="COMPLETED"><i class="ri-checkbox-circle-line"></i> 已完成 <span class="count" id="tabCountCompleted">0</span></button>
+            <button data-tab="CLOSED"><i class="ri-close-circle-line"></i> 已关闭 <span class="count" id="tabCountClosed">0</span></button>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜索设备名称、编号、报修人..." onkeyup="handleSearch()">
+            <select id="labFilter" onchange="handleSearch()">
+                <option value="">全部实验室</option>
+            </select>
+            <button class="btn-primary" onclick="handleSearch()"><i class="ri-search-line"></i> 搜索</button>
+            <button class="btn-secondary" onclick="resetSearch()"><i class="ri-refresh-line"></i> 重置</button>
+        </div>
+
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>编号</th>
+                <th>设备</th>
+                <th>实验室</th>
+                <th>报修人</th>
+                <th>故障描述</th>
+                <th>维修人员</th>
+                <th>状态</th>
+                <th>提交时间</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="repairTableBody">
+            <tr><td colspan="9" style="text-align:center; color: rgba(255,255,255,0.4); padding: 40px;">加载中...</td></tr>
+            </tbody>
+        </table>
+        <div class="pagination" id="repairPagination"></div>
+    </div>
+</div>
+
+<!-- 提交报修弹窗 -->
+<div class="modal" id="submitModal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h3>提交报修申请</h3>
+            <button class="close-btn" onclick="closeSubmitModal()">&times;</button>
+        </div>
+        <div class="form-group">
+            <label>报修设备 *</label>
+            <select id="submitEquipment">
+                <option value="">请选择需要报修的设备</option>
+                <!-- 动态生成 -->
+            </select>
+        </div>
+        <div class="form-group">
+            <label>所属实验室</label>
+            <input type="text" id="submitLab" readonly placeholder="选择设备后自动显示" style="opacity: 0.7;">
+        </div>
+        <div class="form-group">
+            <label>故障描述 *</label>
+            <textarea id="submitDescription" placeholder="请详细描述设备故障情况、出现时间、影响范围等..." style="min-height: 120px;"></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeSubmitModal()">取消</button>
+            <button class="btn-primary" onclick="submitRepair()"><i class="ri-send-plane-line"></i> 提交申请</button>
+        </div>
+    </div>
+</div>
+
+<!-- 派单/审核弹窗（管理员/实验室管理员） -->
+<div class="modal" id="assignModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>审核与派单</h3>
+            <button class="close-btn" onclick="closeAssignModal()">&times;</button>
+        </div>
+        <div class="detail-item" style="margin-bottom: 16px;">
+            <label>报修设备</label>
+            <span id="assignEquipmentName">-</span>
+        </div>
+        <div class="form-group">
+            <label>指派维修人员 *</label>
+            <select id="assignRepairer">
+                <option value="">请选择维修人员</option>
+                <!-- 动态生成 -->
+            </select>
+        </div>
+        <div class="form-group">
+            <label>审核备注</label>
+            <textarea id="assignRemark" placeholder="可填写派单说明..."></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeAssignModal()">取消</button>
+            <button class="btn-cancel btn-sm" style="padding: 12px 24px;" onclick="rejectRepair()"><i class="ri-close-line"></i> 驳回</button>
+            <button class="btn-primary" onclick="assignRepair()"><i class="ri-check-line"></i> 通过并派单</button>
+        </div>
+    </div>
+</div>
+
+<!-- 处理报修弹窗（维修人员） -->
+<div class="modal" id="processModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>维修处理</h3>
+            <button class="close-btn" onclick="closeProcessModal()">&times;</button>
+        </div>
+        <div class="detail-item" style="margin-bottom: 16px;">
+            <label>报修设备</label>
+            <span id="processEquipmentName">-</span>
+        </div>
+        <div class="detail-item" style="margin-bottom: 16px;">
+            <label>故障描述</label>
+            <span id="processDescription" style="font-size: 13px;">-</span>
+        </div>
+        <div class="form-group">
+            <label>维修结果 *</label>
+            <textarea id="processResult" placeholder="请详细说明维修过程、是否更换配件、是否解决问题..." style="min-height: 100px;"></textarea>
+        </div>
+        <div class="form-group">
+            <label>维修费用（元）</label>
+            <input type="number" id="processCost" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+            <label>设备后续状态 *</label>
+            <select id="processFinalStatus">
+                <option value="NORMAL">恢复正常使用</option>
+                <option value="SCRAPPED">已报废</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeProcessModal()">取消</button>
+            <button class="btn-primary" onclick="completeRepair()"><i class="ri-check-double-line"></i> 完成维修</button>
+        </div>
+    </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal" id="detailModal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h3>报修详情</h3>
+            <button class="close-btn" onclick="closeDetailModal()">&times;</button>
+        </div>
+
+        <div class="flow-steps" id="flowSteps">
+            <div class="flow-step done">
+                <div class="dot"><i class="ri-check-line"></i></div>
+                <div class="label">提交报修</div>
+            </div>
+            <div class="flow-line"></div>
+            <div class="flow-step" id="flowStep2">
+                <div class="dot">2</div>
+                <div class="label">审核派单</div>
+            </div>
+            <div class="flow-line"></div>
+            <div class="flow-step" id="flowStep3">
+                <div class="dot">3</div>
+                <div class="label">维修处理</div>
+            </div>
+            <div class="flow-line"></div>
+            <div class="flow-step" id="flowStep4">
+                <div class="dot">4</div>
+                <div class="label">完成</div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item"><label>报修编号</label><span id="detailId">-</span></div>
+            <div class="detail-item"><label>设备编号</label><span id="detailEquipmentCode">-</span></div>
+            <div class="detail-item"><label>设备名称</label><span id="detailEquipmentNameFull">-</span></div>
+            <div class="detail-item"><label>所属实验室</label><span id="detailLabName">-</span></div>
+            <div class="detail-item"><label>报修人</label><span id="detailReporter">-</span></div>
+            <div class="detail-item"><label>维修人员</label><span id="detailRepairer">-</span></div>
+        </div>
+        <div class="detail-description">
+            <label>故障描述</label>
+            <p id="detailDescription">-</p>
+        </div>
+        <div class="detail-description">
+            <label>维修结果</label>
+            <p id="detailResult">-</p>
+        </div>
+        <div class="detail-grid">
+            <div class="detail-item"><label>维修费用</label><span id="detailCost">-</span></div>
+            <div class="detail-item"><label>提交时间</label><span id="detailCreateTime">-</span></div>
+            <div class="detail-item"><label>完成时间</label><span id="detailCompleteTime">-</span></div>
+            <div class="detail-item"><label>设备后续状态</label><span id="detailFinalStatus">-</span></div>
+        </div>
+        <div class="detail-status-bar">
+            <label>当前状态</label>
+            <span class="badge" id="detailStatus">-</span>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeDetailModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 全局变量 ====================
+    let currentUser = null;
+    let allRepairs = [];
+    let allEquipment = [];
+    let allRepairers = [];
+    let filteredRepairs = [];
+    let currentTab = 'ALL';
+    let currentDetailRepair = null;
+    let currentAssignRepair = null;
+    let currentProcessRepair = null;
+    let repairPagination = { page: 1, size: 10, total: 0 };
+
+    const STATUS_MAP = {
+        'PENDING':    { text: '待处理',  cls: 'badge-pending' },
+        'PROCESSING': { text: '处理中',  cls: 'badge-processing' },
+        'COMPLETED':  { text: '已完成',  cls: 'badge-completed' },
+        'CLOSED':     { text: '已关闭',  cls: 'badge-closed' },
+        'REJECTED':   { text: '已驳回',  cls: 'badge-rejected' }
+    };
+
+    const STORAGE_KEY = 'lab_equipment_repairs_v1';
+
+    // ==================== 页面初始化 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; return; }
+        loadUserInfo(function() {
+            loadEquipment();
+            loadRepairs();
+            tryBindPreSelectedEquipment();
+        });
+    });
+
+    // ==================== 工具函数 ====================
+    function getQueryParam(key) {
+        const params = new URLSearchParams(window.location.search);
+        return params.get(key);
+    }
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = { success: 'ri-checkbox-circle-line', error: 'ri-error-warning-line', warning: 'ri-alert-line', info: 'ri-information-line' };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+    function getHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') }; }
+    function escapeHtml(text) { if (text === null || text === undefined) return ''; var div = document.createElement('div'); div.textContent = String(text); return div.innerHTML; }
+    function formatDate(d) { if (!d) return '-'; try { var x = new Date(d); if (isNaN(x.getTime())) return d; return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); } catch(e) { return d; } }
+    function formatDateTime(d) { if (!d) return '-'; try { var x = new Date(d); if (isNaN(x.getTime())) return d; return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0') + ' ' + String(x.getHours()).padStart(2,'0') + ':' + String(x.getMinutes()).padStart(2,'0'); } catch(e) { return d; } }
+    function shortDesc(text, max) {
+        max = max || 30;
+        if (!text) return '-';
+        return text.length > max ? text.substring(0, max) + '...' : text;
+    }
+
+    // ==================== 用户信息 ====================
+    function loadUserInfo(callback) {
+        fetch('/api/auth/profile', { headers: getHeaders() })
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                if (result.code === 200) {
+                    currentUser = result.data;
+                    window.currentUser = currentUser;
+                    var name = currentUser.realName || currentUser.username;
+                    var roleName = { 'ADMIN': '系统管理员', 'LAB_ADMIN': '实验室管理员', 'TEACHER': '教师', 'STUDENT': '学生', 'REPAIR': '维修人员' }[currentUser.role] || currentUser.role;
+                    var roleClass = { 'ADMIN': 'role-admin', 'LAB_ADMIN': 'role-lab-admin', 'TEACHER': 'role-teacher', 'STUDENT': 'role-student', 'REPAIR': 'role-repair' }[currentUser.role] || '';
+                    document.getElementById('userName').textContent = name;
+                    document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                    var badge = document.getElementById('userRoleBadge');
+                    badge.textContent = roleName;
+                    badge.className = 'user-role-badge ' + roleClass;
+                    applyRolePermissions();
+                    if (callback) callback();
+                } else { showToast('登录已过期', 'error'); logout(); }
+            })
+            .catch(function() { showToast('加载用户信息失败', 'error'); logout(); });
+    }
+
+    function applyRolePermissions() {
+        var role = currentUser.role;
+        // 仅维修人员/管理员/实验室管理员有派单和处理入口
+        if (role === 'STUDENT' || role === 'TEACHER') {
+            document.getElementById('tableTitle').innerHTML = '<i class="ri-alert-line"></i> 我的报修记录';
+        } else if (role === 'REPAIR') {
+            document.getElementById('tableTitle').innerHTML = '<i class="ri-alert-line"></i> 待处理报修任务';
+        } else {
+            document.getElementById('tableTitle').innerHTML = '<i class="ri-alert-line"></i> 全部报修记录';
+        }
+    }
+
+    // 侧边栏菜单由 /js/auth.js 统一渲染
+
+    // ==================== 数据加载 ====================
+    async function loadEquipment() {
+        try {
+            var response = await fetch('/api/equipment/list', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                allEquipment = result.data || [];
+                renderEquipmentOptions();
+            }
+        } catch (error) {
+            console.error('加载设备失败', error);
+        }
+    }
+
+    function renderEquipmentOptions() {
+        var sel = document.getElementById('submitEquipment');
+        var html = '<option value="">请选择需要报修的设备</option>';
+        allEquipment.forEach(function(eq) {
+            if (eq.status === 'SCRAPPED') return;
+            html += '<option value="' + eq.equipmentId + '" data-lab="' + escapeHtml(eq.labName || '') + '" data-name="' + escapeHtml(eq.equipmentName) + '" data-code="' + escapeHtml(eq.equipmentCode || '') + '">' + escapeHtml(eq.equipmentName) + ' (' + escapeHtml(eq.equipmentCode || '') + ')</option>';
+        });
+        sel.innerHTML = html;
+        // 联动显示实验室
+        sel.onchange = function() {
+            var opt = sel.options[sel.selectedIndex];
+            document.getElementById('submitLab').value = opt && opt.getAttribute('data-lab') ? opt.getAttribute('data-lab') : '';
+        };
+    }
+
+    function loadRepairs() {
+        try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            allRepairs = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            allRepairs = [];
+        }
+        applyRoleFilter();
+        renderStats();
+        renderTable();
+        renderTabs();
+    }
+
+    function saveRepairs() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(allRepairs));
+        } catch (e) { showToast('本地存储写入失败', 'error'); }
+    }
+
+    // 根据角色过滤
+    function applyRoleFilter() {
+        if (!currentUser) return;
+        var role = currentUser.role;
+        var uid = currentUser.userId || currentUser.id;
+        if (role === 'STUDENT' || role === 'TEACHER') {
+            // 普通用户只看到自己提交的
+            filteredRepairs = allRepairs.filter(function(r) { return r.reporterId === uid; });
+        } else if (role === 'REPAIR') {
+            // 维修人员看到分配给自己 + 未分配 + 自己的历史
+            filteredRepairs = allRepairs.filter(function(r) {
+                return !r.repairerId || r.repairerId === uid || r.reporterId === uid;
+            });
+        } else {
+            // 管理员看到全部
+            filteredRepairs = allRepairs.slice();
+        }
+        // 倒序
+        filteredRepairs.sort(function(a, b) {
+            return (b.createTime || '').localeCompare(a.createTime || '');
+        });
+    }
+
+    function renderTabs() {
+        var all = filteredRepairs.length;
+        var pending = filteredRepairs.filter(function(r) { return r.status === 'PENDING'; }).length;
+        var processing = filteredRepairs.filter(function(r) { return r.status === 'PROCESSING'; }).length;
+        var completed = filteredRepairs.filter(function(r) { return r.status === 'COMPLETED'; }).length;
+        var closed = filteredRepairs.filter(function(r) { return r.status === 'CLOSED' || r.status === 'REJECTED'; }).length;
+        document.getElementById('tabCountAll').textContent = all;
+        document.getElementById('tabCountPending').textContent = pending;
+        document.getElementById('tabCountProcessing').textContent = processing;
+        document.getElementById('tabCountCompleted').textContent = completed;
+        document.getElementById('tabCountClosed').textContent = closed;
+    }
+
+    function renderStats() {
+        document.getElementById('statTotal').textContent = filteredRepairs.length;
+        document.getElementById('statPending').textContent = filteredRepairs.filter(function(r) { return r.status === 'PENDING'; }).length;
+        document.getElementById('statProcessing').textContent = filteredRepairs.filter(function(r) { return r.status === 'PROCESSING'; }).length;
+        document.getElementById('statCompleted').textContent = filteredRepairs.filter(function(r) { return r.status === 'COMPLETED'; }).length;
+        document.getElementById('statClosed').textContent = filteredRepairs.filter(function(r) { return r.status === 'CLOSED' || r.status === 'REJECTED'; }).length;
+    }
+
+    // ==================== 搜索 ====================
+    function handleSearch() {
+        var keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+        var labId = document.getElementById('labFilter').value;
+        var tabData = filteredRepairs;
+        if (currentTab !== 'ALL') {
+            if (currentTab === 'CLOSED') {
+                tabData = tabData.filter(function(r) { return r.status === 'CLOSED' || r.status === 'REJECTED'; });
+            } else {
+                tabData = tabData.filter(function(r) { return r.status === currentTab; });
+            }
+        }
+        var list = tabData.filter(function(r) {
+            var eq = allEquipment.find(function(e) { return e.equipmentId === r.equipmentId; });
+            var matchKeyword = !keyword ||
+                (r.equipmentName && r.equipmentName.toLowerCase().indexOf(keyword) !== -1) ||
+                (r.code && r.code.toLowerCase().indexOf(keyword) !== -1) ||
+                (r.reporterName && r.reporterName.toLowerCase().indexOf(keyword) !== -1) ||
+                (r.description && r.description.toLowerCase().indexOf(keyword) !== -1);
+            var matchLab = !labId || (eq && eq.labId == labId);
+            return matchKeyword && matchLab;
+        });
+        repairPagination.total = list.length;
+        repairPagination.page = 1;
+        renderTableWithData(list);
+    }
+
+    function resetSearch() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('labFilter').value = '';
+        currentTab = 'ALL';
+        document.querySelectorAll('#tabBar button').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-tab') === 'ALL'); });
+        handleSearch();
+        showToast('搜索条件已重置', 'info');
+    }
+
+    // ==================== 渲染表格 ====================
+    function renderTable() { handleSearch(); }
+
+    function renderTableWithData(list) {
+        var tbody = document.getElementById('repairTableBody');
+        if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><i class="ri-alert-line"></i><h3>暂无报修记录</h3><p>点击右上角「提交报修」按钮创建新的报修单</p></div></td></tr>';
+            document.getElementById('repairPagination').innerHTML = '';
+            return;
+        }
+        var start = (repairPagination.page - 1) * repairPagination.size;
+        var end = start + repairPagination.size;
+        var pageData = list.slice(start, end);
+        var role = currentUser.role;
+        tbody.innerHTML = pageData.map(function(r) {
+            var statusInfo = STATUS_MAP[r.status] || { text: r.status || '-', cls: 'badge-pending' };
+            var html = '<tr>' +
+                '<td style="font-family: Courier New, monospace; color: #ec4899;">#' + r.repairId + '</td>' +
+                '<td><a href="/equipment/detail.html?id=' + r.equipmentId + '" style="color: #ec4899; text-decoration: none;">' + escapeHtml(r.equipmentName) + '</a></td>' +
+                '<td>' + escapeHtml(r.labName || '-') + '</td>' +
+                '<td>' + escapeHtml(r.reporterName || '-') + '</td>' +
+                '<td title="' + escapeHtml(r.description || '') + '" style="max-width: 200px;">' + escapeHtml(shortDesc(r.description, 25)) + '</td>' +
+                '<td>' + escapeHtml(r.repairerName || '<span style="color:rgba(255,255,255,0.3)">未派单</span>') + '</td>' +
+                '<td><span class="badge ' + statusInfo.cls + '">' + statusInfo.text + '</span></td>' +
+                '<td>' + formatDateTime(r.createTime) + '</td>' +
+                '<td><button class="btn-sm btn-view" onclick="viewRepairDetail(' + r.repairId + ')" data-tip="查看详情"><i class="ri-eye-line"></i></button>';
+            if (r.status === 'PENDING' && (role === 'ADMIN' || role === 'LAB_ADMIN')) {
+                html += '<button class="btn-sm btn-edit" onclick="openAssignModal(' + r.repairId + ')" data-tip="派单"><i class="ri-user-settings-line"></i></button>';
+            }
+            if (r.status === 'PROCESSING' && (role === 'REPAIR' || role === 'ADMIN')) {
+                html += '<button class="btn-sm btn-process" onclick="openProcessModal(' + r.repairId + ')" data-tip="处理维修"><i class="ri-tools-line"></i></button>';
+            }
+            html += '</td></tr>';
+            return html;
+        }).join('');
+        renderPagination(list);
+    }
+
+    function renderPagination(list) {
+        var totalPages = Math.ceil(list.length / repairPagination.size) || 1;
+        var container = document.getElementById('repairPagination');
+        if (list.length === 0) { container.innerHTML = ''; return; }
+        var html = '<button onclick="changePage(' + (repairPagination.page - 1) + ')"' + (repairPagination.page <= 1 ? ' disabled' : '') + '><i class="ri-arrow-left-s-line"></i></button>';
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= repairPagination.page - 1 && i <= repairPagination.page + 1)) {
+                html += '<button class="' + (i === repairPagination.page ? 'active' : '') + '" onclick="changePage(' + i + ')">' + i + '</button>';
+            } else if (i === repairPagination.page - 2 || i === repairPagination.page + 2) {
+                html += '<span style="color:rgba(255,255,255,0.3)">...</span>';
+            }
+        }
+        html += '<button onclick="changePage(' + (repairPagination.page + 1) + ')"' + (repairPagination.page >= totalPages ? ' disabled' : '') + '><i class="ri-arrow-right-s-line"></i></button>';
+        html += '<span class="pagination-info">共 ' + list.length + ' 条</span>';
+        html += '<select class="page-size-select" onchange="changePageSize(this.value)">';
+        [5, 10, 20, 50].forEach(function(s) { html += '<option value="' + s + '"' + (repairPagination.size === s ? ' selected' : '') + '>' + s + '条/页</option>'; });
+        html += '</select>';
+        container.innerHTML = html;
+    }
+
+    function changePage(p) {
+        var totalPages = Math.ceil(repairPagination.total / repairPagination.size) || 1;
+        if (p < 1 || p > totalPages) return;
+        repairPagination.page = p;
+        handleSearch();
+    }
+    function changePageSize(s) {
+        repairPagination.size = parseInt(s);
+        repairPagination.page = 1;
+        handleSearch();
+    }
+
+    // ==================== Tab ====================
+    document.querySelectorAll('#tabBar button').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#tabBar button').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            currentTab = btn.getAttribute('data-tab');
+            handleSearch();
+        });
+    });
+
+    // ==================== 提交报修 ====================
+    function openSubmitModal() {
+        document.getElementById('submitDescription').value = '';
+        document.getElementById('submitLab').value = '';
+        document.getElementById('submitEquipment').value = '';
+        document.getElementById('submitModal').classList.add('active');
+    }
+    function closeSubmitModal() { document.getElementById('submitModal').classList.remove('active'); }
+
+    function submitRepair() {
+        var sel = document.getElementById('submitEquipment');
+        var equipmentId = parseInt(sel.value);
+        var description = document.getElementById('submitDescription').value.trim();
+        if (!equipmentId) { showToast('请选择报修设备', 'warning'); return; }
+        if (!description) { showToast('请填写故障描述', 'warning'); return; }
+        var opt = sel.options[sel.selectedIndex];
+        var newId = allRepairs.length > 0 ? Math.max.apply(null, allRepairs.map(function(r) { return r.repairId; })) + 1 : 1;
+        var now = new Date().toISOString();
+        var repair = {
+            repairId: newId,
+            equipmentId: equipmentId,
+            equipmentName: opt.getAttribute('data-name'),
+            code: opt.getAttribute('data-code'),
+            labId: allEquipment.find(function(e) { return e.equipmentId === equipmentId; }) ? allEquipment.find(function(e) { return e.equipmentId === equipmentId; }).labId : null,
+            labName: opt.getAttribute('data-lab'),
+            reporterId: currentUser.userId || currentUser.id,
+            reporterName: currentUser.realName || currentUser.username,
+            description: description,
+            status: 'PENDING',
+            repairResult: null,
+            repairCost: null,
+            repairerId: null,
+            repairerName: null,
+            finalStatus: null,
+            createTime: now,
+            updateTime: now,
+            completeTime: null,
+            remark: null
+        };
+        allRepairs.unshift(repair);
+        saveRepairs();
+        closeSubmitModal();
+        showToast('报修申请已提交，等待审核', 'success');
+        loadRepairs();
+    }
+
+    // ==================== 派单 ====================
+    function openAssignModal(repairId) {
+        var r = allRepairs.find(function(x) { return x.repairId === repairId; });
+        if (!r) return;
+        currentAssignRepair = r;
+        document.getElementById('assignEquipmentName').textContent = r.equipmentName + ' (' + (r.code || '-') + ')';
+        document.getElementById('assignRepairer').value = '';
+        document.getElementById('assignRemark').value = '';
+        document.getElementById('assignModal').classList.add('active');
+    }
+    function closeAssignModal() {
+        document.getElementById('assignModal').classList.remove('active');
+        currentAssignRepair = null;
+    }
+    function assignRepair() {
+        if (!currentAssignRepair) return;
+        var repairerName = document.getElementById('assignRepairer').value.trim();
+        if (!repairerName) { showToast('请填写维修人员姓名', 'warning'); return; }
+        var r = currentAssignRepair;
+        r.repairerName = repairerName;
+        r.status = 'PROCESSING';
+        r.updateTime = new Date().toISOString();
+        r.remark = document.getElementById('assignRemark').value.trim() || null;
+        saveRepairs();
+        closeAssignModal();
+        showToast('已派单给 ' + repairerName, 'success');
+        loadRepairs();
+    }
+    function rejectRepair() {
+        if (!currentAssignRepair) return;
+        if (!confirm('确定要驳回该报修申请吗？')) return;
+        var r = currentAssignRepair;
+        r.status = 'REJECTED';
+        r.updateTime = new Date().toISOString();
+        r.remark = document.getElementById('assignRemark').value.trim() || '审核驳回';
+        saveRepairs();
+        closeAssignModal();
+        showToast('已驳回', 'info');
+        loadRepairs();
+    }
+
+    // ==================== 处理报修 ====================
+    function openProcessModal(repairId) {
+        var r = allRepairs.find(function(x) { return x.repairId === repairId; });
+        if (!r) return;
+        currentProcessRepair = r;
+        document.getElementById('processEquipmentName').textContent = r.equipmentName + ' (' + (r.code || '-') + ')';
+        document.getElementById('processDescription').textContent = r.description || '-';
+        document.getElementById('processResult').value = '';
+        document.getElementById('processCost').value = '';
+        document.getElementById('processFinalStatus').value = 'NORMAL';
+        document.getElementById('processModal').classList.add('active');
+    }
+    function closeProcessModal() {
+        document.getElementById('processModal').classList.remove('active');
+        currentProcessRepair = null;
+    }
+    function completeRepair() {
+        if (!currentProcessRepair) return;
+        var result = document.getElementById('processResult').value.trim();
+        if (!result) { showToast('请填写维修结果', 'warning'); return; }
+        var costVal = document.getElementById('processCost').value;
+        var r = currentProcessRepair;
+        r.repairResult = result;
+        r.repairCost = costVal ? parseFloat(costVal) : null;
+        r.finalStatus = document.getElementById('processFinalStatus').value;
+        r.status = 'COMPLETED';
+        r.completeTime = new Date().toISOString();
+        r.updateTime = r.completeTime;
+        saveRepairs();
+        closeProcessModal();
+        showToast('维修完成', 'success');
+        loadRepairs();
+    }
+
+    // ==================== 详情 ====================
+    function viewRepairDetail(repairId) {
+        var r = allRepairs.find(function(x) { return x.repairId === repairId; });
+        if (!r) return;
+        currentDetailRepair = r;
+        document.getElementById('detailId').textContent = '#' + r.repairId;
+        document.getElementById('detailEquipmentCode').textContent = r.code || '-';
+        document.getElementById('detailEquipmentNameFull').textContent = r.equipmentName || '-';
+        document.getElementById('detailLabName').textContent = r.labName || '-';
+        document.getElementById('detailReporter').textContent = r.reporterName || '-';
+        document.getElementById('detailRepairer').textContent = r.repairerName || '<未派单>';
+        document.getElementById('detailDescription').textContent = r.description || '-';
+        document.getElementById('detailResult').textContent = r.repairResult || '<尚未填写>';
+        document.getElementById('detailCost').textContent = r.repairCost != null ? '¥ ' + r.repairCost.toFixed(2) : '-';
+        document.getElementById('detailCreateTime').textContent = formatDateTime(r.createTime);
+        document.getElementById('detailCompleteTime').textContent = formatDateTime(r.completeTime);
+        document.getElementById('detailFinalStatus').textContent = r.finalStatus === 'SCRAPPED' ? '已报废' : (r.finalStatus === 'NORMAL' ? '恢复正常' : '-');
+        var statusInfo = STATUS_MAP[r.status] || { text: r.status || '-', cls: 'badge-pending' };
+        var statusBadge = document.getElementById('detailStatus');
+        statusBadge.className = 'badge ' + statusInfo.cls;
+        statusBadge.textContent = statusInfo.text;
+
+        // 流程步骤
+        var step2 = document.getElementById('flowStep2');
+        var step3 = document.getElementById('flowStep3');
+        var step4 = document.getElementById('flowStep4');
+        var lines = document.querySelectorAll('.flow-line');
+        step2.classList.remove('active', 'done'); step3.classList.remove('active', 'done'); step4.classList.remove('active', 'done');
+        lines.forEach(function(l) { l.classList.remove('done'); });
+        if (r.status === 'PENDING') { step2.classList.add('active'); }
+        else if (r.status === 'PROCESSING') { step2.classList.add('done'); step3.classList.add('active'); lines[0] && lines[0].classList.add('done'); }
+        else if (r.status === 'COMPLETED' || r.status === 'CLOSED') { step2.classList.add('done'); step3.classList.add('done'); step4.classList.add('active'); lines.forEach(function(l) { l.classList.add('done'); }); }
+        else if (r.status === 'REJECTED') { step2.classList.add('done'); }
+
+        document.getElementById('detailModal').classList.add('active');
+    }
+    function closeDetailModal() {
+        document.getElementById('detailModal').classList.remove('active');
+        currentDetailRepair = null;
+    }
+
+    // ==================== 预选设备 ====================
+    function tryBindPreSelectedEquipment() {
+        var eqId = getQueryParam('equipmentId');
+        if (eqId) {
+            setTimeout(function() { openSubmitModal(); document.getElementById('submitEquipment').value = eqId; document.getElementById('submitEquipment').dispatchEvent(new Event('change')); }, 500);
+        }
+    }
+
+    // ==================== 通用 ====================
+    function goToEquipment() { window.location.href = '/equipment/list.html'; }
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('saved_username');
+        showToast('已退出登录', 'info');
+        setTimeout(function() { window.location.href = '/login.html'; }, 500);
+    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    document.querySelectorAll('.modal').forEach(function(m) {
+        m.addEventListener('click', function(e) { if (e.target === m) m.classList.remove('active'); });
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(function(m) { m.classList.remove('active'); });
+    });
+</script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

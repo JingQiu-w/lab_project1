@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择角色 - 实验室管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: #0a0a0a; color: #fff; overflow-x: hidden; position: relative;
+        }
+        .bg-fx {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse at 15% 25%, rgba(239, 68, 68, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 75%, rgba(168, 85, 247, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.3) 0%, transparent 60%),
+                radial-gradient(ellipse at 25% 80%, rgba(16, 185, 129, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 75% 20%, rgba(251, 146, 60, 0.3) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite; filter: blur(60px);
+        }
+        @keyframes float {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(5deg); }
+        }
+        .container { position: relative; z-index: 10; max-width: 1400px; width: 100%; padding: 40px 24px; text-align: center; }
+        .header { margin-bottom: 56px; }
+        .brand {
+            font-size: 48px; margin-bottom: 16px; line-height: 1;
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .title { font-size: 32px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+        .subtitle { color: rgba(255, 255, 255, 0.5); font-size: 16px; letter-spacing: 2px; }
+        .role-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; justify-content: center; width: 100%; margin: 0 auto; }
+        .role-card {
+            background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px; padding: 28px 16px; cursor: pointer; transition: all 0.4s;
+            position: relative; overflow: hidden; text-decoration: none; color: inherit;
+            margin: 0 auto; max-width: 230px;
+        }
+        .role-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--role-color);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .role-card:hover { transform: translateY(-8px); border-color: var(--role-color); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+        .role-card:hover::before { opacity: 1; }
+        .role-icon {
+            width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 18px;
+            background: linear-gradient(135deg, var(--role-color), var(--role-color-light));
+            display: flex; align-items: center; justify-content: center; font-size: 32px;
+            box-shadow: 0 8px 25px var(--role-color-glow);
+        }
+        .role-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+        .role-desc { font-size: 11px; color: rgba(255, 255, 255, 0.4); margin-bottom: 12px; }
+        .role-tag {
+            display: inline-block; padding: 4px 12px; border-radius: 12px;
+            font-size: 11px; font-weight: 600; background: var(--role-color-glow);
+            color: var(--role-color);
+        }
+        .footer { margin-top: 40px; color: rgba(255, 255, 255, 0.3); font-size: 12px; }
+        .footer code {
+            background: rgba(255, 255, 255, 0.05); padding: 2px 8px; border-radius: 4px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        @media (max-width: 768px) { .role-grid { grid-template-columns: 1fr 1fr; } .title { font-size: 24px; } .brand { font-size: 36px; } }
+        @media (max-width: 480px) { .role-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="bg-fx"></div>
+<div class="container">
+    <div class="header">
+        <div class="brand">🔬</div>
+        <h1 class="title">实验室管理系统</h1>
+        <p class="subtitle">SELECT YOUR ROLE TO LOGIN</p>
+    </div>
+    <div class="role-grid">
+        <a href="/login-admin.html" class="role-card" style="--role-color:#ef4444;--role-color-light:#dc2626;--role-color-glow:rgba(239,68,68,0.2);">
+            <div class="role-icon">👑</div>
+            <div class="role-name">系统管理员</div>
+            <div class="role-desc">System Administrator</div>
+            <span class="role-tag">全系统权限</span>
+        </a>
+        <a href="/login-lab_admin.html" class="role-card" style="--role-color:#a855f7;--role-color-light:#8b5cf6;--role-color-glow:rgba(168,85,247,0.2);">
+            <div class="role-icon">🔧</div>
+            <div class="role-name">实验室管理员</div>
+            <div class="role-desc">Lab Administrator</div>
+            <span class="role-tag">实验室管理</span>
+        </a>
+        <a href="/login-teacher.html" class="role-card" style="--role-color:#3b82f6;--role-color-light:#2563eb;--role-color-glow:rgba(59,130,246,0.2);">
+            <div class="role-icon">👨‍🏫</div>
+            <div class="role-name">教师</div>
+            <div class="role-desc">Teacher</div>
+            <span class="role-tag">预约实验室</span>
+        </a>
+        <a href="/login-student.html" class="role-card" style="--role-color:#10b981;--role-color-light:#059669;--role-color-glow:rgba(16,185,129,0.2);">
+            <div class="role-icon">🎓</div>
+            <div class="role-name">学生</div>
+            <div class="role-desc">Student</div>
+            <span class="role-tag">学习使用</span>
+        </a>
+        <a href="/login-repair.html" class="role-card" style="--role-color:#f59e0b;--role-color-light:#d97706;--role-color-glow:rgba(245,158,11,0.2);">
+            <div class="role-icon">🛠️</div>
+            <div class="role-name">维修人员</div>
+            <div class="role-desc">Repair Staff</div>
+            <span class="role-tag">设备维修</span>
+        </a>
+    </div>
+    <div class="footer">
+        <p>所有账号默认密码为 <code>123456</code>，登录后可在个人设置中修改</p>
+        <p style="margin-top: 8px;">© 2026 实验室管理系统 · Lab Management System</p>
+    </div>
+</div>
+</body>
+</html>

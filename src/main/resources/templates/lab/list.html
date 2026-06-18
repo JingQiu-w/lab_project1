@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验室管理 - 实验室列表</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%), radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%), radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%); animation: fluidMove 15s ease-in-out infinite; filter: blur(40px); }
+        @keyframes fluidMove { 0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); } 25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); } 50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); } 75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); } }
+        .glow-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%); }
+        .noise { position: absolute; inset: 0; opacity: 0.02; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateX(120%); animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards; pointer-events: auto; max-width: 400px; }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .toast-warning { background: rgba(251, 146, 60, 0.15); color: #fbbf24; border-color: rgba(251, 146, 60, 0.3); }
+        .toast-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer; margin-right: 6px; transition: all 0.3s; font-weight: 600; }
+        .btn-edit { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .btn-delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-view { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-toggle { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-sm:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        .search-bar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+        .search-bar input, .search-bar select { padding: 12px 18px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .search-bar input::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .search-bar input:focus, .search-bar select:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .search-bar input { flex: 1; min-width: 200px; }
+        .search-bar select { color: rgba(255, 255, 255, 0.7); min-width: 140px; }
+        .search-bar select option { background: #1a1a2e; color: #fff; }
+        .batch-bar { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; margin-bottom: 16px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .batch-bar label { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.7); font-size: 14px; cursor: pointer; }
+        .batch-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: #ec4899; cursor: pointer; }
+        .batch-count { color: #ec4899; font-weight: 600; }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table th, .data-table td { padding: 14px 16px; text-align: left; }
+        .data-table th { background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.6); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .data-table td { color: rgba(255, 255, 255, 0.8); font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .data-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-warning { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .pagination button { padding: 8px 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 13px; font-weight: 500; }
+        .pagination button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(236, 72, 153, 0.3); }
+        .pagination button.active { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; border-color: transparent; }
+        .pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+        .pagination-info { color: rgba(255, 255, 255, 0.5); font-size: 13px; margin-left: 16px; }
+        .page-size-select { padding: 8px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.7); border-radius: 10px; font-size: 13px; cursor: pointer; outline: none; }
+        .page-size-select option { background: #1a1a2e; color: #fff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: rgba(20, 20, 30, 0.95); backdrop-filter: blur(30px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 32px; border-radius: 24px; width: 100%; max-width: 500px; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 32px 64px rgba(0, 0, 0, 0.5); position: relative; overflow: hidden; max-height: 90vh; overflow-y: auto; }
+        .modal-content.wide { max-width: 700px; }
+        .modal-content::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6); border-radius: 0 0 3px 3px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 20px; font-weight: 700; color: #fff; }
+        .close-btn { font-size: 28px; color: rgba(255, 255, 255, 0.5); cursor: pointer; background: none; border: none; transition: color 0.3s; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+        .close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 600; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 14px; color: #fff; outline: none; transition: all 0.3s; }
+        .form-group input::placeholder, .form-group textarea::placeholder { color: rgba(255, 255, 255, 0.3); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08); background: rgba(255, 255, 255, 0.08); }
+        .form-group select option { background: #1a1a2e; color: #fff; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .detail-item { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .detail-item label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-item span { font-size: 15px; color: #fff; font-weight: 500; }
+        .detail-description { background: rgba(255, 255, 255, 0.03); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 20px; }
+        .detail-description label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-description p { font-size: 14px; color: rgba(255, 255, 255, 0.8); line-height: 1.6; }
+        .detail-status-bar { display: flex; align-items: center; gap: 12px; padding: 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .detail-status-bar label { font-size: 12px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .detail-status-bar .badge { font-size: 14px; padding: 8px 16px; }
+        .progress-bar { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.05); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .progress-fill.low { background: linear-gradient(90deg, #10b981, #34d399); }
+        .progress-fill.medium { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .progress-fill.high { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .hidden { display: none !important; }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } .search-bar { flex-direction: column; } .search-bar input, .search-bar select { width: 100%; } .detail-grid { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @media (max-width: 768px) { .menu-toggle { display: flex; align-items: center; justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单由 /js/auth.js 自动渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1>实验室管理</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+    <div class="content-section">
+        <div class="section-header">
+            <h2>实验室列表</h2>
+            <button class="btn-primary admin-only hidden" onclick="openLabModal()"><i class="ri-add-line"></i> 新增实验室</button>
+        </div>
+        <div class="search-bar">
+            <input type="text" id="labSearch" placeholder="搜索实验室名称或编号..." onkeyup="handleLabSearch()">
+            <select id="labStatusFilter" onchange="handleLabSearch()"><option value="">全部状态</option><option value="1">开放</option><option value="0">停用</option></select>
+            <button class="btn-primary" onclick="handleLabSearch()"><i class="ri-search-line"></i> 搜索</button>
+            <button class="btn-secondary" onclick="resetLabSearch()"><i class="ri-refresh-line"></i> 重置</button>
+        </div>
+        <div class="batch-bar admin-only hidden" id="labBatchBar">
+            <label><input type="checkbox" id="labSelectAll" onchange="toggleSelectAllLabs()"> 全选</label>
+            <span style="color: rgba(255,255,255,0.5); font-size: 14px;">已选择 <span class="batch-count" id="labSelectedCount">0</span> 项</span>
+            <button class="btn-sm btn-toggle" onclick="batchToggleLabStatus(1)" id="batchOpenBtn" disabled><i class="ri-check-line"></i> 批量开放</button>
+            <button class="btn-sm btn-delete" onclick="batchToggleLabStatus(0)" id="batchCloseBtn" disabled><i class="ri-close-line"></i> 批量停用</button>
+            <button class="btn-sm btn-delete" onclick="batchDeleteLabs()" id="batchDeleteBtn" disabled><i class="ri-delete-bin-line"></i> 批量删除</button>
+        </div>
+        <table class="data-table">
+            <thead><tr><th class="admin-only hidden"><input type="checkbox" id="labHeaderCheckbox" onchange="toggleSelectAllLabs()"></th><th>编号</th><th>名称</th><th>位置</th><th>容量</th><th>负责人</th><th>开放时间</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="labTableBody"></tbody>
+        </table>
+        <div class="pagination" id="labPagination"></div>
+    </div>
+</div>
+<div class="modal" id="labModal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="labModalTitle">新增实验室</h3><button class="close-btn" onclick="closeLabModal()">&times;</button></div>
+        <div class="form-row">
+            <div class="form-group"><label>实验室名称 *</label><input type="text" id="labName" placeholder="请输入实验室名称"></div>
+            <div class="form-group"><label>实验室编号 *</label><input type="text" id="labCode" placeholder="请输入编号"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>位置</label><input type="text" id="labLocation" placeholder="如：实验楼A座1楼"></div>
+            <div class="form-group"><label>容量</label><input type="number" id="labCapacity" placeholder="请输入容纳人数" min="1"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>负责人</label><input type="text" id="labManager" placeholder="请输入负责人姓名"></div>
+            <div class="form-group"><label>开放时间</label><input type="text" id="labOpenTime" placeholder="如：周一至周五 8:00-22:00"></div>
+        </div>
+        <div class="form-group"><label>状态</label><select id="labStatus"><option value="1">开放</option><option value="0">停用</option></select></div>
+        <div class="form-group"><label>描述</label><textarea id="labDescription" placeholder="请输入实验室描述"></textarea></div>
+        <div class="modal-footer"><button class="btn-secondary" onclick="closeLabModal()">取消</button><button class="btn-primary" onclick="saveLab()">保存</button></div>
+    </div>
+</div>
+<div class="modal" id="labDetailModal">
+    <div class="modal-content wide">
+        <div class="modal-header"><h3 id="labDetailTitle">实验室详情</h3><button class="close-btn" onclick="closeLabDetailModal()">&times;</button></div>
+        <div class="detail-grid">
+            <div class="detail-item"><label>实验室编号</label><span id="detailLabCode">-</span></div>
+            <div class="detail-item"><label>实验室名称</label><span id="detailLabName">-</span></div>
+            <div class="detail-item"><label>位置</label><span id="detailLabLocation">-</span></div>
+            <div class="detail-item"><label>容量</label><span id="detailLabCapacity">-</span></div>
+            <div class="detail-item"><label>负责人</label><span id="detailLabManager">-</span></div>
+            <div class="detail-item"><label>开放时间</label><span id="detailLabOpenTime">-</span></div>
+        </div>
+        <div class="detail-description"><label>描述</label><p id="detailLabDescription">暂无描述</p></div>
+        <div class="detail-status-bar"><label>当前状态</label><span class="badge" id="detailLabStatus">-</span></div>
+        <div class="modal-footer"><button class="btn-secondary" onclick="closeLabDetailModal()">关闭</button><button class="btn-primary admin-only hidden" onclick="editLabFromDetail()"><i class="ri-edit-line"></i> 编辑</button></div>
+    </div>
+</div>
+<script>
+    let currentUser = null, allLabs = [], editingLabId = null, currentDetailLab = null;
+    let labPagination = { page: 1, size: 10, total: 0 }, filteredLabs = [], selectedLabIds = new Set();
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; return; }
+        loadUserInfo(); loadLabs();
+    });
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = { success: 'ri-checkbox-circle-line', error: 'ri-error-warning-line', warning: 'ri-alert-line', info: 'ri-information-line' };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+    function getHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') }; }
+    async function loadUserInfo() {
+        try {
+            currentUser = (window.currentUser && window.currentUser.role) ? window.currentUser : null;
+            var response = await fetch('/api/auth/profile', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                currentUser = result.data;
+                window.currentUser = currentUser;
+                var name = currentUser.realName || currentUser.username;
+                var roleName = { 'ADMIN': '系统管理员', 'LAB_ADMIN': '实验室管理员', 'TEACHER': '教师', 'STUDENT': '学生', 'REPAIR': '维修人员' }[currentUser.role] || currentUser.role;
+                var roleClass = { 'ADMIN': 'role-admin', 'LAB_ADMIN': 'role-lab-admin', 'TEACHER': 'role-teacher', 'STUDENT': 'role-student', 'REPAIR': 'role-repair' }[currentUser.role] || '';
+                document.getElementById('userName').textContent = name;
+                document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                var badge = document.getElementById('userRoleBadge');
+                badge.textContent = roleName; badge.className = 'user-role-badge ' + roleClass;
+                if (currentUser.role === 'ADMIN' || currentUser.role === 'LAB_ADMIN') {
+                    document.querySelectorAll('.admin-only').forEach(function(el) { el.classList.remove('hidden'); });
+                }
+            } else { showToast('登录已过期', 'error'); logout(); }
+        } catch (error) { showToast('加载用户信息失败', 'error'); logout(); }
+    }
+    async function loadLabs() {
+        try {
+            var response = await fetch('/api/lab/all', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                allLabs = result.data;
+                selectedLabIds.clear();
+                updateBatchBar();
+                handleLabSearch();
+            } else { showToast(result.message || '加载失败', 'error'); }
+        } catch (error) { showToast('加载实验室失败', 'error'); }
+    }
+    function handleLabSearch() {
+        var keyword = document.getElementById('labSearch').value.toLowerCase().trim();
+        var status = document.getElementById('labStatusFilter').value;
+        filteredLabs = allLabs.filter(function(lab) {
+            var matchKeyword = !keyword || (lab.labName && lab.labName.toLowerCase().indexOf(keyword) !== -1) || (lab.labCode && lab.labCode.toLowerCase().indexOf(keyword) !== -1) || (lab.location && lab.location.toLowerCase().indexOf(keyword) !== -1);
+            var matchStatus = !status || lab.status === parseInt(status);
+            return matchKeyword && matchStatus;
+        });
+        labPagination.total = filteredLabs.length; labPagination.page = 1;
+        renderLabs(); renderLabPagination();
+    }
+    function resetLabSearch() { document.getElementById('labSearch').value = ''; document.getElementById('labStatusFilter').value = ''; handleLabSearch(); showToast('搜索条件已重置', 'info'); }
+    function renderLabs() {
+        var start = (labPagination.page - 1) * labPagination.size;
+        var end = start + labPagination.size;
+        var pageData = filteredLabs.slice(start, end);
+        var tbody = document.getElementById('labTableBody');
+        var canEdit = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'LAB_ADMIN');
+        tbody.innerHTML = pageData.map(function(lab) {
+            var isSelected = selectedLabIds.has(lab.labId);
+            var html = '<tr>';
+            if (canEdit) { html += '<td><input type="checkbox" class="lab-checkbox" data-id="' + lab.labId + '"' + (isSelected ? ' checked' : '') + ' onchange="toggleLabSelect(' + lab.labId + ')"></td>'; }
+            else { html += '<td class="admin-only hidden"></td>'; }
+            html += '<td>' + (lab.labCode || '-') + '</td>';
+            html += '<td><a href="/lab/detail.html?id=' + lab.labId + '" style="color: #ec4899; text-decoration: none; font-weight: 600;">' + lab.labName + '</a></td>';
+            html += '<td>' + (lab.location || '-') + '</td>';
+            html += '<td>' + (lab.capacity || 0) + '人</td>';
+            html += '<td>' + (lab.managerName || '-') + '</td>';
+            html += '<td>' + (lab.openTime || '-') + '</td>';
+            html += '<td><span class="badge ' + (lab.status === 1 ? 'badge-success' : 'badge-danger') + '">' + (lab.status === 1 ? '开放' : '停用') + '</span></td>';
+            html += '<td>';
+            html += '<button class="btn-sm btn-view" onclick="viewLabDetail(' + lab.labId + ')"><i class="ri-eye-line"></i> 详情</button>';
+            if (canEdit) {
+                html += '<button class="btn-sm btn-toggle" onclick="toggleLabStatus(' + lab.labId + ')"><i class="ri-exchange-line"></i> ' + (lab.status === 1 ? '停用' : '开放') + '</button>';
+                html += '<button class="btn-sm btn-edit" onclick="editLab(' + lab.labId + ')"><i class="ri-edit-line"></i> 编辑</button>';
+                html += '<button class="btn-sm btn-delete" onclick="deleteLab(' + lab.labId + ')"><i class="ri-delete-bin-line"></i> 删除</button>';
+            }
+            html += '</td></tr>';
+            return html;
+        }).join('');
+    }
+    function renderLabPagination() {
+        var totalPages = Math.ceil(labPagination.total / labPagination.size) || 1;
+        var container = document.getElementById('labPagination');
+        var html = '<button onclick="changeLabPage(' + (labPagination.page - 1) + ')"' + (labPagination.page <= 1 ? ' disabled' : '') + '><i class="ri-arrow-left-s-line"></i></button>';
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= labPagination.page - 1 && i <= labPagination.page + 1)) {
+                html += '<button class="' + (i === labPagination.page ? 'active' : '') + '" onclick="changeLabPage(' + i + ')">' + i + '</button>';
+            } else if (i === labPagination.page - 2 || i === labPagination.page + 2) { html += '<span style="color:rgba(255,255,255,0.3)">...</span>'; }
+        }
+        html += '<button onclick="changeLabPage(' + (labPagination.page + 1) + ')"' + (labPagination.page >= totalPages ? ' disabled' : '') + '><i class="ri-arrow-right-s-line"></i></button>';
+        html += '<span class="pagination-info">共 ' + labPagination.total + ' 条</span>';
+        html += '<select class="page-size-select" onchange="changeLabPageSize(this.value)">';
+        [5, 10, 20, 50].forEach(function(size) { html += '<option value="' + size + '"' + (labPagination.size === size ? ' selected' : '') + '>' + size + '条/页</option>'; });
+        html += '</select>'; container.innerHTML = html;
+    }
+    function changeLabPage(page) { var totalPages = Math.ceil(labPagination.total / labPagination.size) || 1; if (page < 1 || page > totalPages) return; labPagination.page = page; renderLabs(); renderLabPagination(); }
+    function changeLabPageSize(size) { labPagination.size = parseInt(size); labPagination.page = 1; renderLabs(); renderLabPagination(); }
+    function toggleLabSelect(labId) { if (selectedLabIds.has(labId)) selectedLabIds.delete(labId); else selectedLabIds.add(labId); updateBatchBar(); var allCheckboxes = document.querySelectorAll('.lab-checkbox'); var allChecked = allCheckboxes.length > 0; allCheckboxes.forEach(function(cb) { if (!cb.checked) allChecked = false; }); document.getElementById('labSelectAll').checked = allChecked; document.getElementById('labHeaderCheckbox').checked = allChecked; }
+    function toggleSelectAllLabs() { var isChecked = document.getElementById('labSelectAll').checked; document.getElementById('labHeaderCheckbox').checked = isChecked; var pageData = filteredLabs.slice((labPagination.page - 1) * labPagination.size, labPagination.page * labPagination.size); pageData.forEach(function(lab) { if (isChecked) selectedLabIds.add(lab.labId); else selectedLabIds.delete(lab.labId); }); document.querySelectorAll('.lab-checkbox').forEach(function(cb) { cb.checked = isChecked; }); updateBatchBar(); }
+    function updateBatchBar() { var count = selectedLabIds.size; document.getElementById('labSelectedCount').textContent = count; var disabled = count === 0; document.getElementById('batchOpenBtn').disabled = disabled; document.getElementById('batchCloseBtn').disabled = disabled; document.getElementById('batchDeleteBtn').disabled = disabled; }
+    async function batchToggleLabStatus(status) { if (selectedLabIds.size === 0) return; var action = status === 1 ? '开放' : '停用'; if (!confirm('确定要批量' + action + '选中的 ' + selectedLabIds.size + ' 个实验室吗？')) return; try { var promises = Array.from(selectedLabIds).map(function(id) { return fetch('/api/lab/' + id + '/status', { method: 'PUT', headers: getHeaders(), body: JSON.stringify({ status: status }) }); }); await Promise.all(promises); showToast('批量' + action + '成功', 'success'); selectedLabIds.clear(); updateBatchBar(); loadLabs(); } catch (error) { showToast('批量操作失败', 'error'); } }
+    async function batchDeleteLabs() { if (selectedLabIds.size === 0) return; if (!confirm('确定要批量删除选中的 ' + selectedLabIds.size + ' 个实验室吗？此操作不可恢复！')) return; try { var promises = Array.from(selectedLabIds).map(function(id) { return fetch('/api/lab/' + id, { method: 'DELETE', headers: getHeaders() }); }); await Promise.all(promises); showToast('批量删除成功', 'success'); selectedLabIds.clear(); updateBatchBar(); loadLabs(); } catch (error) { showToast('批量删除失败', 'error'); } }
+    function viewLabDetail(labId) { var lab = allLabs.find(function(l) { return l.labId === labId; }); if (!lab) return; currentDetailLab = lab; document.getElementById('labDetailTitle').textContent = '实验室详情 - ' + lab.labName; document.getElementById('detailLabCode').textContent = lab.labCode || '-'; document.getElementById('detailLabName').textContent = lab.labName; document.getElementById('detailLabLocation').textContent = lab.location || '-'; document.getElementById('detailLabCapacity').textContent = (lab.capacity || 0) + ' 人'; document.getElementById('detailLabManager').textContent = lab.managerName || '-'; document.getElementById('detailLabOpenTime').textContent = lab.openTime || '-'; document.getElementById('detailLabDescription').textContent = lab.description || '暂无描述'; var statusBadge = document.getElementById('detailLabStatus'); statusBadge.className = 'badge ' + (lab.status === 1 ? 'badge-success' : 'badge-danger'); statusBadge.textContent = lab.status === 1 ? '开放' : '停用'; document.getElementById('labDetailModal').classList.add('active'); }
+    function closeLabDetailModal() { document.getElementById('labDetailModal').classList.remove('active'); currentDetailLab = null; }
+    function editLabFromDetail() { if (currentDetailLab) { closeLabDetailModal(); editLab(currentDetailLab.labId); } }
+    function openLabModal() { editingLabId = null; document.getElementById('labModalTitle').textContent = '新增实验室'; document.getElementById('labName').value = ''; document.getElementById('labCode').value = ''; document.getElementById('labLocation').value = ''; document.getElementById('labCapacity').value = ''; document.getElementById('labManager').value = ''; document.getElementById('labOpenTime').value = ''; document.getElementById('labStatus').value = '1'; document.getElementById('labDescription').value = ''; document.getElementById('labModal').classList.add('active'); }
+    function closeLabModal() { document.getElementById('labModal').classList.remove('active'); }
+    async function saveLab() {
+        var labData = { labName: document.getElementById('labName').value.trim(), labCode: document.getElementById('labCode').value.trim(), location: document.getElementById('labLocation').value.trim(), capacity: parseInt(document.getElementById('labCapacity').value) || 0, managerName: document.getElementById('labManager').value.trim(), openTime: document.getElementById('labOpenTime').value.trim(), status: parseInt(document.getElementById('labStatus').value), description: document.getElementById('labDescription').value.trim() };
+        if (!labData.labName || !labData.labCode) { showToast('请填写实验室名称和编号', 'warning'); return; }
+        var url = editingLabId ? '/api/lab/' + editingLabId : '/api/lab';
+        var method = editingLabId ? 'PUT' : 'POST';
+        try { var response = await fetch(url, { method: method, headers: getHeaders(), body: JSON.stringify(labData) }); var result = await response.json(); if (result.code === 200) { closeLabModal(); showToast(editingLabId ? '修改成功' : '新增成功', 'success'); loadLabs(); } else { showToast(result.message || '保存失败', 'error'); } }
+        catch (error) { showToast('保存失败', 'error'); }
+    }
+    function editLab(labId) { var lab = allLabs.find(function(l) { return l.labId === labId; }); if (!lab) return; editingLabId = labId; document.getElementById('labModalTitle').textContent = '编辑实验室'; document.getElementById('labName').value = lab.labName; document.getElementById('labCode').value = lab.labCode || ''; document.getElementById('labLocation').value = lab.location || ''; document.getElementById('labCapacity').value = lab.capacity || ''; document.getElementById('labManager').value = lab.managerName || ''; document.getElementById('labOpenTime').value = lab.openTime || ''; document.getElementById('labStatus').value = lab.status; document.getElementById('labDescription').value = lab.description || ''; document.getElementById('labModal').classList.add('active'); }
+    async function toggleLabStatus(labId) { var lab = allLabs.find(function(l) { return l.labId === labId; }); if (!lab) return; var newStatus = lab.status === 1 ? 0 : 1; var action = newStatus === 1 ? '开放' : '停用'; try { var response = await fetch('/api/lab/' + labId + '/status', { method: 'PUT', headers: getHeaders(), body: JSON.stringify({ status: newStatus }) }); var result = await response.json(); if (result.code === 200) { showToast('已' + action, 'success'); loadLabs(); } else { showToast(result.message || '操作失败', 'error'); } } catch (error) { showToast('操作失败', 'error'); } }
+    async function deleteLab(labId) { if (!confirm('确定要删除该实验室吗？')) return; try { var response = await fetch('/api/lab/' + labId, { method: 'DELETE', headers: getHeaders() }); var result = await response.json(); if (result.code === 200) { showToast('删除成功', 'success'); loadLabs(); } else { showToast(result.message || '删除失败', 'error'); } } catch (error) { showToast('删除失败', 'error'); } }
+    function logout() { localStorage.removeItem('token'); localStorage.removeItem('role'); localStorage.removeItem('saved_username'); showToast('已退出登录', 'info'); setTimeout(function() { window.location.href = '/login.html'; }, 500); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+    document.querySelectorAll('.modal').forEach(function(modal) { modal.addEventListener('click', function(e) { if (e.target === modal) modal.classList.remove('active'); }); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { document.querySelectorAll('.modal.active').forEach(function(modal) { modal.classList.remove('active'); }); } });
+</script>
+</body>
+<script src="/js/auth.js"></script>
+</html>

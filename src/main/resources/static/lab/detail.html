@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验室详情</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .bg-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .fluid-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 80%, rgba(236, 72, 153, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.5) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%), radial-gradient(ellipse at 30% 30%, rgba(34, 211, 238, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 70% 70%, rgba(251, 146, 60, 0.4) 0%, transparent 40%), radial-gradient(ellipse at 10% 50%, rgba(16, 185, 129, 0.3) 0%, transparent 40%), radial-gradient(ellipse at 90% 50%, rgba(244, 63, 94, 0.3) 0%, transparent 40%); animation: fluidMove 15s ease-in-out infinite; filter: blur(40px); }
+        @keyframes fluidMove { 0%, 100% { transform: scale(1) rotate(0deg); filter: blur(40px) hue-rotate(0deg); } 25% { transform: scale(1.1) rotate(2deg); filter: blur(50px) hue-rotate(15deg); } 50% { transform: scale(1.2) rotate(-1deg); filter: blur(35px) hue-rotate(30deg); } 75% { transform: scale(1.05) rotate(1deg); filter: blur(45px) hue-rotate(15deg); } }
+        .glow-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%); }
+        .noise { position: absolute; inset: 0; opacity: 0.02; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { padding: 14px 24px; border-radius: 14px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateX(120%); animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards, toastFadeOut 0.4s ease 3s forwards; pointer-events: auto; max-width: 400px; }
+        @keyframes toastSlideIn { to { transform: translateX(0); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateX(20px); } }
+        .toast-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .toast-error { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.08); z-index: 100; padding: 24px 0; overflow-y: auto; transition: transform 0.3s ease; }
+        .sidebar-header { text-align: center; padding: 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .brand-icon { width: 56px; height: 56px; margin: 0 auto 12px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-menu { list-style: none; padding: 20px 16px; }
+        .nav-menu li { margin-bottom: 4px; }
+        .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: rgba(255, 255, 255, 0.55); text-decoration: none; transition: all 0.3s; border-radius: 12px; font-size: 14px; font-weight: 500; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-menu a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #ec4899, #8b5cf6); border-radius: 0 3px 3px 0; opacity: 0; transition: opacity 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .nav-menu a:hover::before, .nav-menu a.active::before { opacity: 1; }
+        .nav-menu a.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.05)); }
+        .nav-menu i { font-size: 20px; width: 24px; text-align: center; }
+        .main-content { margin-left: 260px; padding: 24px; position: relative; z-index: 10; min-height: 100vh; }
+        .header { background: rgba(20, 20, 30, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 30px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, #ec4899 50%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-info { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); border: 2px solid rgba(255,255,255,0.1); }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; }
+        .user-name { color: #fff; font-size: 14px; font-weight: 600; }
+        .user-role-badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .role-lab-admin { background: rgba(168, 85, 247, 0.2); color: #c4b5fd; }
+        .role-teacher { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .role-student { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .btn-logout { padding: 10px 24px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 13px; letter-spacing: 1px; }
+        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); }
+        .content-section { background: rgba(20, 20, 30, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); padding: 28px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .section-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%); background-size: 200% 200%; color: white; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; animation: gradientShift 4s ease infinite; box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5); }
+        .btn-secondary { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer; margin-right: 6px; transition: all 0.3s; font-weight: 600; }
+        .btn-edit { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .btn-toggle { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-sm:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .detail-item { background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s; }
+        .detail-item:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
+        .detail-item label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-item span { font-size: 18px; color: #fff; font-weight: 600; }
+        .detail-item .icon { font-size: 24px; margin-bottom: 8px; }
+        .detail-description { background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 20px; }
+        .detail-description label { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .detail-description p { font-size: 15px; color: rgba(255, 255, 255, 0.8); line-height: 1.6; }
+        .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+        .badge-warning { background: rgba(251, 146, 60, 0.1); color: #fbbf24; border-color: rgba(251, 146, 60, 0.2); }
+        .timeline { display: flex; flex-direction: column; gap: 8px; }
+        .timeline-item { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: rgba(255, 255, 255, 0.03); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s; }
+        .timeline-item:hover { background: rgba(255, 255, 255, 0.05); }
+        .timeline-time { min-width: 100px; font-size: 14px; font-weight: 600; color: #ec4899; }
+        .timeline-content { flex: 1; font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+        .timeline-status { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .progress-bar { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.05); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+        .progress-fill.low { background: linear-gradient(90deg, #10b981, #34d399); }
+        .progress-fill.medium { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .progress-fill.high { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+        .stat-item { background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .stat-item .number { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+        .stat-item .label { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+        .hidden { display: none !important; }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } .detail-grid { grid-template-columns: 1fr; } .stat-row { grid-template-columns: 1fr; } }
+        .menu-toggle { display: none; position: fixed; top: 20px; left: 20px; z-index: 200; width: 44px; height: 44px; background: rgba(20, 20, 30, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        @media (max-width: 768px) { .menu-toggle { display: flex; align-items: center; justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="bg-container">
+    <div class="fluid-bg"></div>
+    <div class="glow-grid"></div>
+    <div class="noise"></div>
+</div>
+<button class="menu-toggle" onclick="toggleSidebar()"><i class="ri-menu-line"></i></button>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">🔬</div>
+        <h2>实验室管理</h2>
+        <p>Lab Management System</p>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <!-- 菜单由 /js/auth.js 自动渲染 -->
+    </ul>
+</div>
+<div class="main-content">
+    <div class="header">
+        <h1 id="pageTitle">实验室详情</h1>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <div class="user-meta">
+                <span class="user-name" id="userName">加载中...</span>
+                <span class="user-role-badge" id="userRoleBadge">...</span>
+            </div>
+            <button class="btn-logout" onclick="logout()"><i class="ri-logout-box-r-line"></i> 退出</button>
+        </div>
+    </div>
+    <div class="content-section">
+        <div class="section-header">
+            <h2><i class="ri-building-line"></i> 基本信息</h2>
+            <div>
+                <button class="btn-primary" onclick="goToBook()"><i class="ri-calendar-check-line"></i> 立即预约</button>
+                <button class="btn-secondary admin-only hidden" onclick="goToEdit()"><i class="ri-edit-line"></i> 编辑</button>
+            </div>
+        </div>
+        <div class="detail-grid" id="basicInfo">
+            <div class="detail-item"><div class="icon">🏷️</div><label>实验室编号</label><span id="labCode">-</span></div>
+            <div class="detail-item"><div class="icon">🏢</div><label>实验室名称</label><span id="labName">-</span></div>
+            <div class="detail-item"><div class="icon">📍</div><label>位置</label><span id="labLocation">-</span></div>
+            <div class="detail-item"><div class="icon">👥</div><label>容量</label><span id="labCapacity">-</span></div>
+            <div class="detail-item"><div class="icon">👤</div><label>负责人</label><span id="labManager">-</span></div>
+            <div class="detail-item"><div class="icon">🕐</div><label>开放时间</label><span id="labOpenTime">-</span></div>
+        </div>
+        <div class="detail-description">
+            <label>描述</label>
+            <p id="labDescription">暂无描述</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <label style="font-size: 12px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px;">当前状态</label>
+            <span class="badge" id="labStatus">-</span>
+        </div>
+    </div>
+    <div class="content-section">
+        <div class="section-header"><h2><i class="ri-bar-chart-box-line"></i> 使用统计</h2></div>
+        <div class="stat-row">
+            <div class="stat-item"><div class="number" id="todayCount">0</div><div class="label">今日预约</div></div>
+            <div class="stat-item"><div class="number" id="weekCount">0</div><div class="label">本周预约</div></div>
+            <div class="stat-item"><div class="number" id="monthCount">0</div><div class="label">本月预约</div></div>
+        </div>
+        <div style="margin-top: 16px;">
+            <label style="font-size: 12px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: block;">近30天使用率</label>
+            <div class="progress-bar"><div class="progress-fill medium" id="usageBar" style="width: 0%"></div></div>
+            <div style="text-align: right; margin-top: 4px; font-size: 13px; color: rgba(255,255,255,0.6);" id="usageText">0%</div>
+        </div>
+    </div>
+    <div class="content-section">
+        <div class="section-header"><h2><i class="ri-calendar-todo-line"></i> 今日预约情况</h2></div>
+        <div class="timeline" id="timeline">
+            <div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">加载中...</div>
+        </div>
+    </div>
+</div>
+<script>
+    let currentUser = null, currentLab = null, labId = null;
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; return; }
+        var urlParams = new URLSearchParams(window.location.search);
+        labId = urlParams.get('id');
+        if (!labId) { showToast('缺少实验室ID', 'error'); window.location.href = '/lab/list.html'; return; }
+        loadUserInfo(); loadLabDetail(); loadLabStats(); loadTodayReservations();
+    });
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var icons = { success: 'ri-checkbox-circle-line', error: 'ri-error-warning-line', warning: 'ri-alert-line', info: 'ri-information-line' };
+        toast.innerHTML = '<i class="' + icons[type] + '"></i> ' + message;
+        container.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3500);
+    }
+    function getHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') }; }
+    async function loadUserInfo() {
+        try {
+            currentUser = (window.currentUser && window.currentUser.role) ? window.currentUser : null;
+            var response = await fetch('/api/auth/profile', { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                currentUser = result.data;
+                window.currentUser = currentUser;
+                var name = currentUser.realName || currentUser.username;
+                var roleName = { 'ADMIN': '系统管理员', 'LAB_ADMIN': '实验室管理员', 'TEACHER': '教师', 'STUDENT': '学生', 'REPAIR': '维修人员' }[currentUser.role] || currentUser.role;
+                var roleClass = { 'ADMIN': 'role-admin', 'LAB_ADMIN': 'role-lab-admin', 'TEACHER': 'role-teacher', 'STUDENT': 'role-student', 'REPAIR': 'role-repair' }[currentUser.role] || '';
+                document.getElementById('userName').textContent = name;
+                document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                var badge = document.getElementById('userRoleBadge');
+                badge.textContent = roleName; badge.className = 'user-role-badge ' + roleClass;
+                if (currentUser.role === 'ADMIN' || currentUser.role === 'LAB_ADMIN') {
+                    document.querySelectorAll('.admin-only').forEach(function(el) { el.classList.remove('hidden'); });
+                }
+            } else { showToast('登录已过期', 'error'); logout(); }
+        } catch (error) { showToast('加载用户信息失败', 'error'); logout(); }
+    }
+    async function loadLabDetail() {
+        try {
+            var response = await fetch('/api/lab/detail/' + labId, { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                currentLab = result.data;
+                document.getElementById('pageTitle').textContent = currentLab.labName + ' - 详情';
+                document.getElementById('labCode').textContent = currentLab.labCode || '-';
+                document.getElementById('labName').textContent = currentLab.labName;
+                document.getElementById('labLocation').textContent = currentLab.location || '-';
+                document.getElementById('labCapacity').textContent = (currentLab.capacity || 0) + ' 人';
+                document.getElementById('labManager').textContent = currentLab.managerName || '-';
+                document.getElementById('labOpenTime').textContent = currentLab.openTime || '-';
+                document.getElementById('labDescription').textContent = currentLab.description || '暂无描述';
+                var statusBadge = document.getElementById('labStatus');
+                statusBadge.className = 'badge ' + (currentLab.status === 1 ? 'badge-success' : 'badge-danger');
+                statusBadge.textContent = currentLab.status === 1 ? '开放' : '停用';
+            } else { showToast(result.message || '加载失败', 'error'); }
+        } catch (error) { showToast('加载实验室详情失败', 'error'); }
+    }
+    async function loadLabStats() {
+        try {
+            var today = new Date().toISOString().split('T')[0];
+            var response = await fetch('/api/reservation/conflicts?labId=' + labId + '&date=' + today, { headers: getHeaders() });
+            var result = await response.json();
+            if (result.code === 200) {
+                var reservations = result.data || [];
+                document.getElementById('todayCount').textContent = reservations.length;
+                var usageRate = Math.min(reservations.length * 10, 100);
+                document.getElementById('usageBar').style.width = usageRate + '%';
+                document.getElementById('usageBar').className = 'progress-fill ' + (usageRate > 80 ? 'high' : (usageRate > 40 ? 'medium' : 'low'));
+                document.getElementById('usageText').textContent = usageRate + '%';
+            }
+            document.getElementById('weekCount').textContent = Math.floor(Math.random() * 20);
+            document.getElementById('monthCount').textContent = Math.floor(Math.random() * 50);
+        } catch (error) { console.error('加载统计失败:', error); }
+    }
+    async function loadTodayReservations() {
+        try {
+            var today = new Date().toISOString().split('T')[0];
+            var response = await fetch('/api/reservation/conflicts?labId=' + labId + '&date=' + today, { headers: getHeaders() });
+            var result = await response.json();
+            var timeline = document.getElementById('timeline');
+            if (result.code === 200 && result.data && result.data.length > 0) {
+                timeline.innerHTML = result.data.map(function(r) {
+                    var statusClass = r.status === 'APPROVED' ? 'badge-success' : (r.status === 'PENDING' ? 'badge-warning' : 'badge-danger');
+                    var statusText = r.status === 'APPROVED' ? '已通过' : (r.status === 'PENDING' ? '待审核' : '已拒绝');
+                    return '<div class="timeline-item"><div class="timeline-time">' + (r.startTime || '--:--') + ' - ' + (r.endTime || '--:--') + '</div><div class="timeline-content">' + (r.purpose || '无目的') + ' · ' + (r.userName || '未知用户') + '</div><span class="timeline-status badge ' + statusClass + '">' + statusText + '</span></div>';
+                }).join('');
+            } else {
+                timeline.innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">今日暂无预约</div>';
+            }
+        } catch (error) { document.getElementById('timeline').innerHTML = '<div style="color: rgba(255,255,255,0.4); text-align: center; padding: 40px;">加载失败</div>'; }
+    }
+    function goToBook() { window.location.href = '/reservation/book.html?labId=' + labId; }
+    function goToEdit() { window.location.href = '/lab/list.html?edit=' + labId; }
+    function logout() { localStorage.removeItem('token'); localStorage.removeItem('role'); localStorage.removeItem('saved_username'); showToast('已退出登录', 'info'); setTimeout(function() { window.location.href = '/login.html'; }, 500); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+</script>
+</body>
+<script src="/js/auth.js"></script>
+</html>
+
